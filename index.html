@@ -220,6 +220,7 @@ const LS = {
 const MODE = window.APP_MODE || 'both'; // 'student' = แอพนักเรียน, 'teacher' = แอพครู, 'both' = หน้าเว็บ Apps Script
 const CRED = MODE === 'both' ? 'hw_cred' : 'hw_cred_' + MODE;
 const CH = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ'];
+const isCalc = subj => /คณิต|วิทย|ฟิสิกส์|เคมี|math|sci/i.test(subj || ''); // วิชาที่ใช้ตัวเลข/สูตร
 const KEYS = ['−', '/', '.', '^', '√', 'π', '(', ')', '°', ','];
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_D = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
@@ -443,12 +444,17 @@ async function sHome(tab) {
   const isTodo = x => x.status === 'ยังไม่ส่ง' || (x.status === 'เลยกำหนด');
   const todo = d.list.filter(isTodo).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
   const done = d.list.filter(x => !isTodo(x)).sort((a, b) => a.at < b.at ? 1 : -1);
-  const list = S.tab === 'todo' ? todo : done;
+  const subjs = [...new Set(d.list.map(x => x.subject).filter(Boolean))];
+  if (S.ssubj && subjs.indexOf(S.ssubj) < 0) S.ssubj = '';
+  const bySubj = x => !S.ssubj || x.subject === S.ssubj;
+  const list = (S.tab === 'todo' ? todo : done).filter(bySubj);
   $('#app').innerHTML = `
     <div class="tabs"><button data-t="todo" class="${S.tab === 'todo' ? 'on' : ''}">📝 ต้องทำ ${todo.length ? `<span class="cnt">${todo.length}</span>` : ''}</button><button data-t="done" class="${S.tab === 'done' ? 'on' : ''}">✅ ส่งแล้ว (${done.length})</button></div>
+    ${subjs.length > 1 ? `<div class="filters" id="fss"><button data-s="" class="${!S.ssubj ? 'on' : ''}">ทุกวิชา</button>${subjs.map(x => `<button data-s="${esc(x)}" class="${S.ssubj === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : ''}
     ${list.map(sCard).join('') || (S.tab === 'todo' ? empty('🎉', 'ไม่มีการบ้านค้าง เก่งมาก!') : empty('📭', 'ยังไม่มีการบ้านที่ส่ง'))}
     <button class="btn ghost full" id="rf">↻ โหลดใหม่</button>`;
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(() => sHome(b.dataset.t)));
+  document.querySelectorAll('#fss button').forEach(b => b.onclick = () => { S.ssubj = b.dataset.s; go(() => sHome()); });
   document.querySelectorAll('.item').forEach(c => c.onclick = () => go(() => sOpen(c.dataset.id)));
   $('#rf').onclick = () => go(() => sHome());
 }
@@ -573,6 +579,7 @@ function blankAns(q) { return q.type === 'mc' ? null : q.type === 'short' ? '' :
 function answered(q, a) { return q.type === 'mc' ? a !== null && a !== undefined : q.type === 'short' ? !!String(a || '').trim() : !!(a && (a.text.trim() || a.imgs.length)); }
 
 function sDo(d) {
+  S.curSubj = d.a.subject;
   const a = d.a, qs = d.questions, key = 'hw_draft_' + a.id + '_' + S.user.id;
   let ans = LS.get(key);
   if (!Array.isArray(ans) || ans.length !== qs.length) ans = qs.map(blankAns);
@@ -648,18 +655,18 @@ function sDo(d) {
 function qBlock(q, i, a) {
   let body = '';
   if (q.type === 'mc') body = `<div class="choices">${q.choices.map((c, j) => `<label class="choice ${a === j ? 'on' : ''}"><input type="radio" name="q${i}" value="${j}" ${a === j ? 'checked' : ''}><span class="cl">${CH[j]}</span><span>${txt(c)}</span></label>`).join('')}</div>`;
-  else if (q.type === 'short') body = `<input class="ans" id="a${i}" data-i="${i}" value="${esc(a)}" placeholder="พิมพ์คำตอบ" autocomplete="off" autocapitalize="off"><div class="keys" data-i="${i}">${KEYS.map(k => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`;
+  else if (q.type === 'short') body = `<input class="ans" id="a${i}" data-i="${i}" value="${esc(a)}" placeholder="พิมพ์คำตอบ" autocomplete="off" autocapitalize="off">${isCalc(S.curSubj) ? `<div class="keys" data-i="${i}">${KEYS.map(k => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}`;
   else if (q.type === 'text') body = `<textarea class="wtxt" data-i="${i}" style="min-height:150px" placeholder="พิมพ์คำตอบและเหตุผลที่นี่">${esc(a.text)}</textarea>`;
-  else body = `<textarea class="wtxt" data-i="${i}" placeholder="พิมพ์คำตอบ/อธิบายวิธีคิด (ถ้ามี)">${esc(a.text)}</textarea>
+  else body = `<textarea class="wtxt" data-i="${i}" placeholder="พิมพ์คำอธิบายเพิ่มเติม (ถ้ามี)">${esc(a.text)}</textarea>
     <div class="thumbs" id="th${i}"></div>
-    <label class="btn up">📷 ถ่ายรูป / แนบรูปวิธีทำ<input type="file" accept="image/*" multiple data-i="${i}" hidden></label>`;
-  return `<div class="card q"><div class="qh"><b>ข้อ ${i + 1}</b><span class="pts">(${fmtN(q.points)} คะแนน)</span>${q.type === 'work' ? '<span class="chip">แสดงวิธีทำ</span>' : q.type === 'text' ? '<span class="chip">เขียนตอบ</span>' : ''}</div>
+    <label class="btn up">📷 ถ่ายรูป / แนบรูปงาน<input type="file" accept="image/*" multiple data-i="${i}" hidden></label>`;
+  return `<div class="card q"><div class="qh"><b>ข้อ ${i + 1}</b><span class="pts">(${fmtN(q.points)} คะแนน)</span>${q.type === 'work' ? '<span class="chip">แนบรูปงาน</span>' : q.type === 'text' ? '<span class="chip">เขียนตอบ</span>' : ''}</div>
     <div class="qt">${txt(q.text)}</div>${imgTag(q.img)}${body}</div>`;
 }
 function sResult(d, just) {
   const a = d.a, s = d.sub, qs = d.questions;
   topbar(a.title, () => sHome(just ? 'done' : undefined));
-  const note = s.status === 'รอตรวจ' ? '<div class="sm mut">ข้อแสดงวิธีทำ รอครูตรวจ — คะแนนอาจเพิ่มขึ้น</div>' : '';
+  const note = s.status === 'รอตรวจ' ? '<div class="sm mut">ข้อที่ครูตรวจเอง (เขียนตอบ/แนบรูป) รอครูตรวจ — คะแนนอาจเพิ่มขึ้น</div>' : '';
   const revealNote = !d.revealed ? (a.reveal === 'หลังกำหนดส่ง' ? 'เฉลยจะแสดงหลังครบกำหนดส่ง' : (a.reveal === 'ไม่แสดง' ? 'ครูไม่ได้เปิดเฉลยสำหรับการบ้านนี้' : '')) : '';
   $('#app').innerHTML = `
     <div class="card big-score">${just ? '<div style="font-size:40px">🎉</div><b>ส่งการบ้านเรียบร้อยแล้ว</b>' : ''}
@@ -689,16 +696,19 @@ function rBlock(q, i, a, r) {
 /* ============ ครู: หน้าหลัก ============ */
 async function tHome() {
   const d = await call('apiTeacherHome');
-  S.classes = d.classes;
+  S.classes = d.classes; S.mySubjects = d.mySubjects || []; S.allSubjects = d.allSubjects || [];
   if (APP.aid && !S.deep) { S.deep = 1; if (d.list.some(x => x.id === APP.aid)) return tSubs(APP.aid); }
   topbar(d.user.admin ? 'การบ้านทั้งหมด (ผู้ดูแล)' : 'การบ้านที่สั่ง', MODE === 'teacher' ? () => { location.href = '../'; } : null);
-  const f = S.tcls || '';
-  const list = d.list.filter(x => !f || x.classes.indexOf(f) >= 0);
+  const f = S.tcls || '', fs = S.tsubj || '';
+  const subjs = [...new Set(d.list.map(x => x.subject).filter(Boolean))];
+  const list = d.list.filter(x => (!f || x.classes.indexOf(f) >= 0) && (!fs || x.subject === fs));
+  const mySub = S.mySubjects.map(m => m.name).join(' · ');
   $('#app').innerHTML = `
-    <div class="card hello"><div class="av">👩‍🏫</div><div style="flex:1"><b>${esc(d.user.name)}</b><div class="mut sm">${esc(d.user.subject || '')}</div></div></div>
+    <div class="card hello"><div class="av">👩‍🏫</div><div style="flex:1"><b>${esc(d.user.name)}</b><div class="mut sm">${esc(mySub || d.user.subject || '')}</div></div></div>
     ${d.user.admin ? `<div class="card adm"><b>🛡️ เครื่องมือผู้ดูแลระบบ</b><div class="sm mut">เห็นการบ้านของครูทุกคน</div><div class="btnrow" style="margin:10px 0 0"><button class="btn" id="a-view">👁 ดูแบบนักเรียน</button><button class="btn" id="a-pw">🔑 รีเซ็ตรหัสผ่านนักเรียน</button></div></div>` : ''}
     <button class="btn pri big" id="new" style="margin:0 0 12px">＋ สั่งการบ้านใหม่</button>
-    <div class="filters"><button data-c="" class="${!f ? 'on' : ''}">ทุกชั้น</button>${d.classes.map(c => `<button data-c="${esc(c)}" class="${f === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+    ${subjs.length > 1 ? `<div class="filters" id="fsubj"><button data-s="" class="${!fs ? 'on' : ''}">ทุกวิชา</button>${subjs.map(x => `<button data-s="${esc(x)}" class="${fs === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : ''}
+    <div class="filters" id="fcls"><button data-c="" class="${!f ? 'on' : ''}">ทุกชั้น</button>${d.classes.map(c => `<button data-c="${esc(c)}" class="${f === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
     ${list.map(tCard).join('') || empty('📝', 'ยังไม่มีการบ้าน กด “สั่งการบ้านใหม่” เพื่อเริ่ม')}`;
   $('#new').onclick = () => go(() => tEdit());
   if (d.user.admin) {
@@ -708,7 +718,8 @@ async function tHome() {
       else go(async () => { S.adminToken = S.token; S.admin = S.user; S.adminList = null; await adminPick(); });
     };
   }
-  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { S.tcls = b.dataset.c; go(tHome); });
+  document.querySelectorAll('#fcls button').forEach(b => b.onclick = () => { S.tcls = b.dataset.c; go(tHome); });
+  document.querySelectorAll('#fsubj button').forEach(b => b.onclick = () => { S.tsubj = b.dataset.s; go(tHome); });
   document.querySelectorAll('.item').forEach(c => c.onclick = e => {
     const id = c.dataset.id, act = e.target.dataset && e.target.dataset.act;
     if (act === 'edit') return go(() => tEdit(id));
@@ -723,7 +734,7 @@ async function tHome() {
 function tCard(x) {
   const pct = x.total ? Math.round(x.sent / x.total * 100) : 0, d = pd(x.due);
   return `<div class="card item" data-id="${esc(x.id)}">
-    <div class="row"><span class="chip">${esc(x.classes.join(', '))}</span><span>${x.status === 'ฉบับร่าง' ? badge('ฉบับร่าง') : ''} ${x.pending ? `<span class="badge b-b">รอตรวจ ${x.pending}</span>` : ''}</span></div>
+    <div class="row"><span><span class="chip">${esc(x.subject || '-')}</span> <span class="chip" style="background:#eef2f7;color:#475569">${esc(x.classes.join(', '))}</span></span><span>${x.status === 'ฉบับร่าง' ? badge('ฉบับร่าง') : ''} ${x.pending ? `<span class="badge b-b">รอตรวจ ${x.pending}</span>` : ''}</span></div>
     <div class="ttl">${esc(x.title)}</div>${x.mine === false ? `<div class="sm mut">👩‍🏫 ${esc(x.tname)}</div>` : ''}
     <div class="sm mut">📅 ${fdt(x.due)} ${d && d < new Date() ? '<span class="red">· ครบกำหนดแล้ว</span>' : ''}</div>
     <div class="prog"><div style="width:${pct}%"></div></div>
@@ -739,8 +750,8 @@ async function tEdit(id, copy) {
   if (id) {
     a = await call('apiGetAssignment', id);
     if (copy) { a.id = ''; a.title += ' (สำเนา)'; a.status = 'ฉบับร่าง'; a.due = defaultDue(); }
-  } else a = { id: '', title: '', subject: S.user.subject || 'คณิตศาสตร์', classes: S.tcls ? [S.tcls] : [], due: defaultDue(), instructions: '', reveal: 'หลังกำหนดส่ง', allowLate: true, status: 'ฉบับร่าง', questions: [newQ('mc')] };
-  S.ed = a;
+  } else a = { id: '', title: '', subject: (S.mySubjects && S.mySubjects[0] && S.mySubjects[0].name) || S.user.subject || LS.get('hw_last_subj') || '', classes: S.tcls ? [S.tcls] : [], due: defaultDue(), instructions: '', reveal: 'หลังกำหนดส่ง', allowLate: true, status: 'ฉบับร่าง', questions: [newQ('mc')] };
+  S.ed = a; S.showMath = undefined;
   drawEd();
 }
 const MATHBAR = [['x²', '^{2}'], ['เศษส่วน', '\\frac{a}{b}'], ['√', '\\sqrt{x}'], ['×', '\\times '], ['÷', '\\div '], ['π', '\\pi '], ['≤', '\\le '], ['≥', '\\ge '], ['≠', '\\ne '], ['°', '^{\\circ}'], ['∠', '\\angle '], ['△', '\\triangle '], ['±', '\\pm ']];
@@ -750,18 +761,21 @@ function drawEd() {
   const total = a.questions.reduce((t, q) => t + (parseFloat(q.points) || 0), 0);
   $('#app').innerHTML = `
     <div class="card">
-      <label>ชื่อการบ้าน *</label><input data-f="title" value="${esc(a.title)}" placeholder="เช่น แบบฝึกหัด 2.1 สมการเชิงเส้นตัวแปรเดียว">
-      <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:140px"><label>วิชา</label><input data-f="subject" value="${esc(a.subject)}"></div>
+      <label>ชื่อการบ้าน *</label><input data-f="title" value="${esc(a.title)}" placeholder="เช่น แบบฝึกหัดที่ 3 / ใบงานบทที่ 2">
+      <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:140px"><label>วิชา *</label><input data-f="subject" list="subjlist" value="${esc(a.subject)}" placeholder="เลือกหรือพิมพ์ชื่อวิชา" autocomplete="off">
+        <datalist id="subjlist">${(S.allSubjects || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+        ${(S.mySubjects || []).length ? `<div class="clsgrid" style="margin-top:6px">${S.mySubjects.map(m => `<label class="${m.name === a.subject ? 'on' : ''}" data-subj="${esc(m.name)}" title="${esc(m.classes.join(', '))}">${esc(m.name)}</label>`).join('')}</div>` : ''}</div>
       <div style="flex:1;min-width:200px"><label>กำหนดส่ง</label><input type="datetime-local" data-f="due" value="${esc(a.due)}"></div></div>
       <label>สั่งให้ชั้น *</label><div class="clsgrid">${(S.classes || []).map(c => `<label class="${a.classes.indexOf(c) >= 0 ? 'on' : ''}"><input type="checkbox" data-cls="${esc(c)}" ${a.classes.indexOf(c) >= 0 ? 'checked' : ''}>${esc(c)}</label>`).join('') || '<span class="mut sm">ยังไม่มีรายชื่อนักเรียนในชีต “นักเรียน”</span>'}</div>
-      <label>คำชี้แจง (ถ้ามี)</label><textarea data-f="instructions" placeholder="เช่น ทำทุกข้อ แสดงวิธีทำให้ชัดเจน">${esc(a.instructions)}</textarea>
+      <label>คำชี้แจง (ถ้ามี)</label><textarea data-f="instructions" placeholder="เช่น ทำทุกข้อ ส่งภายในวันศุกร์">${esc(a.instructions)}</textarea>
       <details style="margin-top:12px"><summary>ตั้งค่าเพิ่มเติม</summary>
         <label>แสดงเฉลยให้นักเรียน</label><select data-f="reveal">${['หลังกำหนดส่ง', 'ทันที', 'ไม่แสดง'].map(v => `<option ${a.reveal === v ? 'selected' : ''} value="${v}">${v === 'ทันที' ? 'ทันทีหลังส่ง' : v}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" data-f="allowLate" ${a.allowLate ? 'checked' : ''}> ให้ส่งช้าได้ (ระบบจะทำเครื่องหมาย “ส่งช้า”)</label>
       </details>
     </div>
-    <div class="mathbar"><span class="sm mut" style="align-self:center;white-space:nowrap">ใส่สูตร:</span>${MATHBAR.map((m, k) => `<button type="button" data-m="${k}">${esc(m[0])}</button>`).join('')}</div>
-    <div class="hint" style="margin:-4px 0 10px">เขียนสูตรไว้ใน $...$ เช่น <code>$x^{2}+3x=10$</code> ระบบจะแสดงเป็นสูตรสวยงาม</div>
+    <div id="mathwrap" style="${S.showMath ?? isCalc(a.subject) ? '' : 'display:none'}"><div class="mathbar"><span class="sm mut" style="align-self:center;white-space:nowrap">ใส่สูตร:</span>${MATHBAR.map((m, k) => `<button type="button" data-m="${k}">${esc(m[0])}</button>`).join('')}</div>
+    <div class="hint" style="margin:-4px 0 10px">เขียนสูตรไว้ใน $...$ เช่น <code>$x^{2}+3x=10$</code> ระบบจะแสดงเป็นสูตรสวยงาม</div></div>
+    <div id="mathtog" class="hint" style="margin:0 0 10px;${S.showMath ?? isCalc(a.subject) ? 'display:none' : ''}"><a href="#" id="mathon">∑ เปิดเครื่องมือพิมพ์สูตร/สัญลักษณ์คณิต</a></div>
     ${a.questions.map(eqBlock).join('')}
     <div class="card"><div class="addq"><button class="btn" data-add="mc">＋ ปรนัย</button><button class="btn" data-add="short">＋ เติมคำตอบ</button><button class="btn" data-add="work">＋ แสดงวิธีทำ</button></div>
       <button class="btn ghost full" id="bulk" style="margin-top:8px">📋 วางโจทย์หลายข้อพร้อมกัน</button></div>
@@ -775,15 +789,15 @@ function eqBlock(q, i) {
   let body = '';
   if (q.type === 'mc') body = `<div class="hint" style="margin:8px 0">ตัวเลือก — แตะวงกลมหน้าข้อที่ถูก</div>${q.choices.map((c, j) => `<div class="ech"><input type="radio" name="ea${i}" data-q="${i}" data-ans="${j}" ${+q.answer === j ? 'checked' : ''} aria-label="ข้อถูก"><b>${CH[j]}</b><input data-q="${i}" data-c="${j}" value="${esc(c)}" placeholder="ตัวเลือก ${CH[j]}">${q.choices.length > 2 ? `<button class="x" data-q="${i}" data-rmc="${j}" aria-label="ลบตัวเลือก">✕</button>` : ''}</div>`).join('')}${q.choices.length < 6 ? `<button class="mini" data-q="${i}" data-addc="1">＋ เพิ่มตัวเลือก</button>` : ''}`;
   else if (q.type === 'short') body = `<label>เฉลย *</label><input data-q="${i}" data-f="answer" value="${esc(q.answer)}" placeholder="เช่น 4   หรือ   0.5|1/2">
-      <label class="chk"><input type="checkbox" data-q="${i}" data-f="exact" ${q.exact ? 'checked' : ''}> ต้องตรงทุกตัวอักษร (เช่น ต้องตอบเป็นเศษส่วนอย่างต่ำ)</label>
-      <div class="hint">ตรวจอัตโนมัติ: 0.5 = 1/2 = .5 · เลขไทยได้ · ไม่สนช่องว่าง · x=5 ถือว่าตอบ 5 · มีหลายคำตอบที่ถูกให้คั่นด้วย |</div>`;
-  else if (q.type === 'text') body = `<label>แนวคำตอบ (ไม่บังคับ — ใช้ตอนตรวจ และแสดงให้นักเรียนตอนเปิดเฉลย)</label><textarea data-q="${i}" data-f="answer" placeholder="เช่น ค่าเฉลี่ยเลขคณิต เพราะข้อมูลไม่มีค่าที่ผิดปกติ">${esc(q.answer || '')}</textarea>
+      <label class="chk"><input type="checkbox" data-q="${i}" data-f="exact" ${q.exact ? 'checked' : ''}> ต้องตรงทุกตัวอักษร (เช่น ต้องสะกดตรง / ต้องตอบเป็นเศษส่วนอย่างต่ำ)</label>
+      <div class="hint">ตรวจอัตโนมัติ: ไม่สนช่องว่างและตัวพิมพ์เล็ก/ใหญ่ · เลขไทยได้ · ตัวเลข 0.5 = 1/2 = .5 · คำตอบที่ถูกได้หลายแบบให้คั่นด้วย | เช่น <code>cat|cats</code> หรือ <code>กรุงเทพ|กรุงเทพมหานคร</code></div>`;
+  else if (q.type === 'text') body = `<label>แนวคำตอบ (ไม่บังคับ — ใช้ตอนตรวจ และแสดงให้นักเรียนตอนเปิดเฉลย)</label><textarea data-q="${i}" data-f="answer" placeholder="ประเด็นที่ควรมีในคำตอบ">${esc(q.answer || '')}</textarea>
       <div class="hint">✍️ นักเรียนพิมพ์คำตอบและเหตุผลในแอป — ครูให้คะแนนเองในหน้าตรวจงาน</div>`;
-  else body = `<div class="hint" style="margin-top:8px">📷 นักเรียนถ่ายรูปวิธีทำส่ง — ครูให้คะแนนเองในหน้าตรวจงาน</div>`;
+  else body = `<div class="hint" style="margin-top:8px">📷 นักเรียนถ่ายรูปงานส่ง (วิธีทำ ภาพวาด ชิ้นงาน ใบงาน) — ครูให้คะแนนเองในหน้าตรวจงาน</div>`;
   return `<div class="card eq" id="eq${i}">
-    <div class="qh"><b>ข้อ ${i + 1}</b><select data-q="${i}" data-type="1"><option value="mc" ${q.type === 'mc' ? 'selected' : ''}>ปรนัย</option><option value="short" ${q.type === 'short' ? 'selected' : ''}>เติมคำตอบ</option><option value="work" ${q.type === 'work' ? 'selected' : ''}>แสดงวิธีทำ (แนบรูป)</option><option value="text" ${q.type === 'text' ? 'selected' : ''}>เขียนตอบ (พิมพ์เหตุผล)</option></select>
+    <div class="qh"><b>ข้อ ${i + 1}</b><select data-q="${i}" data-type="1"><option value="mc" ${q.type === 'mc' ? 'selected' : ''}>ปรนัย</option><option value="short" ${q.type === 'short' ? 'selected' : ''}>เติมคำตอบ</option><option value="work" ${q.type === 'work' ? 'selected' : ''}>แนบรูปงาน (วิธีทำ/ชิ้นงาน)</option><option value="text" ${q.type === 'text' ? 'selected' : ''}>เขียนตอบ (พิมพ์เหตุผล)</option></select>
       <input type="number" min="0" step="0.5" data-q="${i}" data-f="points" value="${esc(q.points)}" aria-label="คะแนน"><span class="sm mut">คะแนน</span></div>
-    <textarea data-q="${i}" data-f="text" placeholder="โจทย์ เช่น จงหาค่า $x$ จากสมการ $2x+3=11$">${esc(q.text)}</textarea>
+    <textarea data-q="${i}" data-f="text" placeholder="พิมพ์โจทย์/คำถาม">${esc(q.text)}</textarea>
     <div class="prev" id="pv${i}"></div>
     ${q.img ? `<div class="th" style="display:inline-block;margin-top:8px">${imgTag(q.img, '')}<button data-q="${i}" data-rmimg="1" aria-label="ลบรูป">✕</button></div>` : `<label class="mini" style="display:inline-block;margin-top:8px;font-weight:400">🖼 แนบรูปโจทย์ (กราฟ/รูปเรขาคณิต)<input type="file" accept="image/*" data-q="${i}" data-qimg="1" hidden></label>`}
     ${body}
@@ -800,14 +814,22 @@ function preview(i) {
   M(el);
 }
 function totalPts() { $('#tot').textContent = fmtN(S.ed.questions.reduce((t, q) => t + (parseFloat(q.points) || 0), 0)); }
+function subjUi() {
+  const a = S.ed;
+  document.querySelectorAll('[data-subj]').forEach(l => l.classList.toggle('on', l.dataset.subj === a.subject));
+  if (S.showMath === undefined) { const on = isCalc(a.subject); $('#mathwrap').style.display = on ? '' : 'none'; $('#mathtog').style.display = on ? 'none' : ''; }
+}
 function bindEd() {
   const a = S.ed, app = $('#app');
+  document.querySelectorAll('[data-subj]').forEach(l => l.onclick = () => { a.subject = l.dataset.subj; $('[data-f=subject]').value = a.subject; subjUi(); });
+  $('#mathon').onclick = e => { e.preventDefault(); S.showMath = true; $('#mathwrap').style.display = ''; $('#mathtog').style.display = 'none'; };
   S.lastF = null;
   if (!app._fin) { app._fin = 1; app.addEventListener('focusin', e => { if (S.ed && e.target.matches && e.target.matches('textarea[data-f=text],input[data-c],textarea[data-f=instructions]')) S.lastF = e.target; }); }
   app.oninput = e => {
     const t = e.target, f = t.dataset.f, qi = t.dataset.q;
     if (qi === undefined) {
       if (f && f !== 'allowLate') a[f] = t.value;
+      if (f === 'subject') subjUi();
       return;
     }
     const q = a.questions[+qi];
@@ -849,6 +871,7 @@ function bindEd() {
       el.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }
+    if (b.id === 'mathon') return;
     if (d.add) { qs.push(newQ(d.add)); drawEd(); setTimeout(() => $('#eq' + (qs.length - 1)).scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); return; }
     if (b.id === 'bulk') return bulkDlg();
     if (b.id === 'sdraft') return go(() => saveEd('ฉบับร่าง'));
@@ -869,6 +892,8 @@ async function saveEd(status, isUpdate) {
   const a = S.ed;
   const bad = (i, m) => { const el = $('#eq' + i); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); throw new Error(`ข้อ ${i + 1}: ${m}`); };
   if (!a.title.trim()) { window.scrollTo(0, 0); throw new Error('กรุณาใส่ชื่อการบ้าน'); }
+  if (!String(a.subject || '').trim()) { window.scrollTo(0, 0); throw new Error('กรุณาเลือกหรือพิมพ์ชื่อวิชา'); }
+  LS.set('hw_last_subj', a.subject.trim());
   if (!a.classes.length) { window.scrollTo(0, 0); throw new Error('กรุณาเลือกชั้นที่สั่ง'); }
   a.questions.forEach((q, i) => {
     if (!q.text.trim() && !q.img) bad(i, 'ยังไม่มีโจทย์');
@@ -901,7 +926,7 @@ function parseBulk(t) {
       else cur.answer = v;
       return;
     }
-    if (/^(?:แสดง)?วิธีทำ$/.test(l)) { cur.type = 'work'; cur.points = 2; return; }
+    if (/^(?:(?:แสดง)?วิธีทำ|แนบรูป(?:งาน)?)$/.test(l)) { cur.type = 'work'; cur.points = 2; return; }
     if (/^เขียนตอบ$/.test(l)) { cur.type = 'text'; cur.points = 2; return; }
     cur.text += '\n' + l;
   });
@@ -909,9 +934,11 @@ function parseBulk(t) {
   return out;
 }
 function bulkDlg() {
-  const ex = '1. 2x + 3 = 11 แล้ว x มีค่าเท่าใด\nก. 3\n*ข. 4\nค. 5\nง. 7\n\n2. $\\frac{1}{2}+\\frac{1}{4}$ เท่ากับเท่าใด\nตอบ: 3/4\n\n3. จงแก้สมการ 3(x − 2) = 12 พร้อมแสดงวิธีทำ\nวิธีทำ';
+  const exGen = '1. ข้อใดเป็นคำนาม\nก. วิ่ง\n*ข. โรงเรียน\nค. สวย\nง. อย่างรวดเร็ว\n\n2. What is the past tense of "go"?\nตอบ: went\n\n3. อธิบายประโยชน์ของการออกกำลังกาย อย่างน้อย 2 ข้อ\nเขียนตอบ\n\n4. วาดภาพระบายสีวัฏจักรของน้ำ\nแนบรูป';
+  const exMath = '1. 2x + 3 = 11 แล้ว x มีค่าเท่าใด\nก. 3\n*ข. 4\nค. 5\nง. 7\n\n2. $\\frac{1}{2}+\\frac{1}{4}$ เท่ากับเท่าใด\nตอบ: 3/4\n\n3. จงแก้สมการ 3(x − 2) = 12 พร้อมแสดงวิธีทำ\nวิธีทำ';
+  const ex = isCalc(S.ed.subject) ? exMath : exGen;
   modal(`<div class="mhead"><div class="t">📋 วางโจทย์หลายข้อ</div><button class="btn ghost" id="bx">ปิด</button></div>
-    <div class="card sm"><b>รูปแบบ:</b> ขึ้นข้อใหม่ด้วย “1.” · ตัวเลือก “ก.” “ข.” … ใส่ <b>*</b> หน้าข้อถูก (หรือบรรทัด “ตอบ: ข”) · ข้อเติมคำตอบใส่ “ตอบ: …” · ข้อแสดงวิธีทำพิมพ์ “วิธีทำ”</div>
+    <div class="card sm"><b>รูปแบบ:</b> ขึ้นข้อใหม่ด้วย “1.” · ตัวเลือก “ก.” “ข.” … ใส่ <b>*</b> หน้าข้อถูก (หรือบรรทัด “ตอบ: ข”) · ข้อเติมคำตอบใส่ “ตอบ: …” · ข้อเขียนตอบพิมพ์ “เขียนตอบ” · ข้อแนบรูปพิมพ์ “แนบรูป” (หรือ “วิธีทำ”)</div>
     <textarea id="bt" style="min-height:260px" placeholder="${esc(ex)}"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="bex">ใส่ตัวอย่าง</button><button class="btn pri" id="bok">เพิ่มโจทย์</button></div>`);
   $('#bx').onclick = closeModal;
@@ -955,7 +982,7 @@ async function tSubs(aid, filter, justPub) {
     go(() => tDetail(aid, x.sid));
   });
   const base = window.STUDENT_URL || APP.pub, link = base ? base + '?a=' + encodeURIComponent(d.a.id) : d.link;
-  const head = `📐 การบ้าน: ${d.a.title}\nชั้น ${d.a.classes.join(', ')}\n⏰ ส่งภายใน ${fdt(d.a.due)}`;
+  const head = `📚 การบ้าน${d.a.subject ? 'วิชา' + d.a.subject : ''}: ${d.a.title}\nชั้น ${d.a.classes.join(', ')}\n⏰ ส่งภายใน ${fdt(d.a.due)}`;
   $('#shl').onclick = () => shareLine(`${head}\n\nเข้าทำการบ้านได้ที่ 👇\n${link}`);
   $('#shr').onclick = () => {
     if (!notS.length) return toast('ส่งครบทุกคนแล้ว 🎉');
