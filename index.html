@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="icons/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="นักเรียน">
+<title>ห้วยสะแก ออนไลน์ — นักเรียน</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{--p:#4f46e5;--p2:#eef0ff;--bg:#f4f5fb;--tx:#1f2333;--mu:#6b7189;--bd:#e3e5ef;--g:#16a34a;--r:#dc2626;--y:#d97706;--b:#2563eb;--rad:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 'Sarabun',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;background:var(--p);color:#fff;box-shadow:0 2px 8px #0002}
+header .tt{flex:1;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:#ffffff26;border:0;color:#fff;border-radius:10px;min-width:40px;height:40px;font-size:22px;cursor:pointer}
+.ib.sm{font-size:14px;padding:0 12px}
+#app{max-width:760px;margin:0 auto;padding:14px 12px 110px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:var(--rad);padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.end{justify-content:flex-end}
+.mut{color:var(--mu)} .sm{font-size:14px} .red{color:var(--r)} .acc{color:var(--p);font-weight:600} .grn{color:var(--g)}
+h1{font-size:24px;margin:6px 0} h2{font-size:20px;margin:6px 0}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--p2);color:var(--p);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.btn.pri{background:var(--p);color:#fff} .btn.danger{background:var(--r);color:#fff} .btn.ghost{background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.btn.big{width:100%;font-size:18px;min-height:52px;margin-top:14px} .btn.full{width:100%}
+.btn:disabled{opacity:.5}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input[type=text],input:not([type]),input[type=password],input[type=number],input[type=datetime-local],select,textarea{width:100%;border:1.5px solid var(--bd);border-radius:12px;padding:11px 12px;background:#fff;outline:none;min-height:46px}
+input:focus,select:focus,textarea:focus{border-color:var(--p)}
+textarea{min-height:80px;resize:vertical}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400}
+.chk input{width:20px;height:20px}
+.hint{font-size:13px;color:var(--mu);margin:4px 0 0}
+.login{max-width:420px;margin:24px auto;text-align:center;padding:24px}
+.login label,.login .chk{text-align:left}
+.logo{font-size:52px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin:16px 0 4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:10px;font-weight:600;color:var(--mu);cursor:pointer}
+.seg button.on{background:#fff;color:var(--p);box-shadow:0 1px 4px #0002}
+.hello{display:flex;align-items:center;gap:12px}
+.av{width:48px;height:48px;border-radius:50%;background:var(--p2);display:grid;place-items:center;font-size:24px;flex:none}
+.tabs{display:flex;gap:8px;margin:4px 0 12px}
+.tabs button{flex:1;border:1.5px solid var(--bd);background:#fff;border-radius:12px;padding:10px;font-weight:600;cursor:pointer;color:var(--mu)}
+.tabs button.on{border-color:var(--p);color:var(--p);background:var(--p2)}
+.cnt{background:var(--p);color:#fff;border-radius:99px;padding:0 8px;font-size:13px;margin-left:4px}
+.item{cursor:pointer;transition:transform .1s}
+.item:active{transform:scale(.99)}
+.item.urgent{border-left:5px solid var(--y)}
+.ttl{font-weight:700;font-size:17px;margin:6px 0 2px}
+.chip{display:inline-block;background:var(--p2);color:var(--p);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.b-y{background:#fef3c7;color:#92400e}.b-r{background:#fee2e2;color:#991b1b}.b-b{background:#dbeafe;color:#1e40af}.b-g{background:#dcfce7;color:#166534}.b-n{background:#eceef4;color:#4b5068}
+.score{color:var(--g);font-size:17px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{position:relative;border:0;border-radius:18px;padding:16px 14px;text-align:left;cursor:pointer;color:#fff;min-height:120px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 14px #0001}
+.tile .ic{font-size:34px;line-height:1}
+.tile b{font-size:18px;display:block}
+.tile span{font-size:13px;opacity:.92}
+.tile.wide{grid-column:1/-1;min-height:84px;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
+.tile .bd{position:absolute;top:10px;right:10px;background:#fff;color:var(--r);border-radius:99px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:700;font-size:15px;padding:0 6px}
+.t1{background:linear-gradient(135deg,#6366f1,#4f46e5)}.t2{background:linear-gradient(135deg,#10b981,#059669)}.t3{background:linear-gradient(135deg,#f59e0b,#ea580c)}.t4{background:linear-gradient(135deg,#64748b,#475569)}
+.per{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--bd)}
+.per:last-child{border-bottom:0}
+.per .pn{width:34px;height:34px;border-radius:10px;background:var(--p2);color:var(--p);display:grid;place-items:center;font-weight:700;flex:none}
+.per .ps{flex:1;min-width:0}
+.per.now{background:#fffbea;border-radius:12px;padding-left:8px;padding-right:8px}
+.per.now .pn{background:var(--y);color:#fff}
+.per.past{opacity:.5}
+.lunch{text-align:center;font-size:13px;color:var(--mu);padding:6px;background:var(--bg);border-radius:8px;margin:4px 0}
+.gr{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--bd)}
+.gr:last-child{border-bottom:0}
+.gr .gn{flex:1;min-width:0}
+.gr .gs{width:44px;text-align:right;color:var(--mu)}
+.gg{width:46px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;flex:none}
+.g-hi{background:#dcfce7;color:#166534}.g-md{background:#dbeafe;color:#1e40af}.g-lo{background:#fef3c7;color:#92400e}.g-f{background:#fee2e2;color:#991b1b}.g-na{background:var(--bg);color:var(--mu)}
+.empty{text-align:center;color:var(--mu);padding:36px 10px}
+.empty div{font-size:44px}
+.prog{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.prog>div{height:100%;background:var(--p);border-radius:99px;transition:width .3s}
+.instr{background:#fffbea;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.q .qh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pts{color:var(--mu);font-size:13px}
+.qt{font-size:17px;margin-bottom:8px;overflow-x:auto}
+.qimg{max-width:100%;max-height:340px;border-radius:10px;display:block;margin:6px 0 10px;border:1px solid var(--bd);cursor:zoom-in;background:#fafafa}
+.choices{display:grid;gap:8px}
+.choice{display:flex;align-items:center;gap:10px;border:1.5px solid var(--bd);border-radius:12px;padding:10px 12px;margin:0;font-weight:400;font-size:16px;cursor:pointer;min-height:50px}
+.choice input{display:none}
+.choice .cl{width:30px;height:30px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700;flex:none}
+.choice.on{border-color:var(--p);background:var(--p2)}
+.choice.on .cl{background:var(--p);color:#fff}
+.choice.right{border-color:var(--g);background:#ecfdf3}.choice.right .cl{background:var(--g);color:#fff}
+.choice.wrong{border-color:var(--r);background:#fef2f2}.choice.wrong .cl{background:var(--r);color:#fff}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.keys button{min-width:42px;height:40px;border:1px solid var(--bd);background:var(--bg);border-radius:10px;font-size:17px;cursor:pointer}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.th{position:relative}
+.th img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:zoom-in}
+.th button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--r);color:#fff;cursor:pointer}
+.up{margin-top:6px;width:100%}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0001}
+.sticky .in{max-width:760px;margin:0 auto}
+.mark{font-weight:700;margin-left:6px}
+.ansbox{background:var(--bg);border-radius:10px;padding:8px 12px;margin:6px 0}
+.keybox{background:#ecfdf3;border-radius:10px;padding:8px 12px;margin:6px 0;color:#166534}
+.big-score{text-align:center;padding:20px}
+.big-score .n{font-size:44px;font-weight:700;color:var(--p);line-height:1.1}
+.fb{background:#f0f9ff;border-left:4px solid var(--b);border-radius:10px;padding:10px 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px 4px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--p)}
+.stat span{font-size:12px;color:var(--mu)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button,.mini{border:1px solid var(--bd);background:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.filters button{border:1.5px solid var(--bd);background:#fff;border-radius:99px;padding:6px 14px;white-space:nowrap;cursor:pointer;font-size:14px}
+.filters button.on{background:var(--p);border-color:var(--p);color:#fff}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--bd);cursor:pointer}
+.srow:last-child{border-bottom:0}
+.srow .no{width:30px;text-align:center;color:var(--mu);font-size:14px}
+.srow .nm{flex:1;min-width:0}
+.clshead{font-weight:700;color:var(--p);margin:8px 4px 0}
+.qa{margin:8px 0}
+.qa .bar{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
+.qa .bar div{height:100%}
+.dist{font-size:13px;color:var(--mu)}
+.dist b{color:var(--g)}
+details summary{cursor:pointer;font-weight:700;list-style:none}
+details summary::before{content:'▸ ';color:var(--p)}
+details[open] summary::before{content:'▾ '}
+/* editor */
+.mathbar{position:sticky;top:56px;z-index:10;display:flex;gap:6px;overflow-x:auto;background:var(--bg);padding:8px 0}
+.mathbar button{flex:none;border:1px solid var(--bd);background:#fff;border-radius:10px;height:38px;padding:0 10px;cursor:pointer;font-size:15px}
+.clsgrid{display:flex;flex-wrap:wrap;gap:6px}
+.clsgrid label{margin:0;display:flex;align-items:center;gap:6px;border:1.5px solid var(--bd);border-radius:99px;padding:6px 12px;font-weight:600;cursor:pointer}
+.clsgrid label.on{border-color:var(--p);background:var(--p2);color:var(--p)}
+.clsgrid input{display:none}
+.eq .qh select{width:auto;min-height:38px;padding:6px 8px;flex:1}
+.eq .qh input{width:70px;min-height:38px;padding:6px 8px;text-align:center}
+.eq .tools{display:flex;gap:4px}
+.eq .tools button{border:1px solid var(--bd);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer}
+.prev{background:var(--bg);border-radius:10px;padding:8px 12px;margin-top:6px;font-size:16px;overflow-x:auto}
+.prev:empty{display:none}
+.ech{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ech input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--g)}
+.ech .x{border:0;background:none;color:var(--r);font-size:20px;cursor:pointer;width:30px}
+.addq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.addq .btn{font-size:14px;padding:8px 4px}
+/* modal / toast / loading */
+#modal,#dlg{display:none}
+#modal.show,#dlg.show{display:block}
+.mbg{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+#dlg .mbg{z-index:60;align-items:center}
+.mbox{background:var(--bg);width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px}
+#dlg .mbox{background:#fff;max-width:400px;border-radius:16px;margin:16px}
+.mhead{display:flex;align-items:center;gap:8px;position:sticky;top:-14px;background:var(--bg);padding:8px 0;z-index:2}
+.mhead .t{flex:1;font-weight:700;font-size:18px}
+.zoom{position:fixed;inset:0;background:#000d;z-index:70;display:grid;place-items:center;padding:10px}
+.zoom img{max-width:100%;max-height:100%}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#1f2333;color:#fff;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.bad{background:var(--r)}
+#loading{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:#fff6}
+#loading.show{display:grid}
+.spin{width:44px;height:44px;border:4px solid var(--p2);border-top-color:var(--p);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (min-width:700px){.addq .btn{font-size:15px}}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="app"><div class="card" style="text-align:center;margin-top:30px">⏳ กำลังโหลด…</div></div>
+<div id="modal"></div>
+<div id="dlg"></div>
+<div id="zoom"></div>
+<div id="toast"></div>
+<div id="loading"><div class="spin"></div></div>
+<script>
+/* ===== ตั้งค่า: ลิงก์เว็บแอป Apps Script ของระบบการบ้าน (ลงท้ายด้วย /exec) ===== */
+window.API_URL = 'https://script.google.com/macros/s/AKfycbxNP4svHOJ3aL95-F3kpdNLp1PnDeJduhon9ncAnaAHC_YgoYzxO_2EwWbuusghyZ3Jsg/exec';
+</script>
+<script>var APP = { url: '', aid: '', school: '' };
+window.onerror = function (m, src, line) {
+  var el = document.getElementById('app');
+  if (el) el.insertAdjacentHTML('afterbegin', '<div class="card" style="background:#fee2e2;color:#991b1b">⚠️ เกิดข้อผิดพลาด: ' + String(m).replace(/</g, '&lt;') + ' (บรรทัด ' + line + ')<br>กรุณาแคปหน้าจอนี้ส่งให้ผู้ดูแลระบบ</div>');
+};</script>
+<script>
+/* ============ เครื่องมือ ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt = s => esc(s).replace(/\n/g, '<br>');
+const pad = n => String(n).padStart(2, '0');
+const fmtN = n => (n == null || n === '') ? '-' : String(Math.round(n * 100) / 100);
+const thaiDigits = s => String(s || '').replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d));
+const S = { token: null, user: null };
+const LS = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const CH = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ'];
+const KEYS = ['−', '/', '.', '^', '√', 'π', '(', ')', '°', ','];
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_D = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+
+const IN_GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
+const API_URL = window.API_URL || '';
+function run(fn, args) {
+  if (!IN_GAS) {
+    // หน้าเว็บบน GitHub Pages: เรียก Apps Script ผ่าน doPost (text/plain = ไม่ติด CORS)
+    return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) })
+      .catch(() => { throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); })
+      .then(r => r.json().catch(() => { throw new Error('เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ตรวจว่า Apps Script ทำให้ใช้งานได้เวอร์ชันล่าสุดแล้ว)'); }))
+      .then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+  }
+  return new Promise((res, rej) => {
+    try {
+      const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
+      if (typeof r[fn] !== 'function') return rej(new Error('ไม่พบฟังก์ชัน ' + fn + ' ใน Code.gs (วางโค้ด Code.gs ใหม่แล้วทำให้ใช้งานได้เวอร์ชันใหม่)'));
+      r[fn](...args);
+    } catch (e) { rej(e); }
+  });
+}
+let busy = 0;
+function load(on) { busy = Math.max(0, busy + (on ? 1 : -1)); $('#loading').classList.toggle('show', busy > 0); }
+async function call(fn, ...args) {
+  load(true);
+  try {
+    try { return await run(fn, [S.token, ...args]); }
+    catch (e) {
+      if (/SESSION_EXPIRED/.test(errMsg(e))) {
+        if (await relogin()) return await run(fn, [S.token, ...args]);
+        logout(); throw new Error('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่');
+      }
+      throw e;
+    }
+  } finally { load(false); }
+}
+function errMsg(e) { return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, ''); }
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 2800); }
+async function go(fn) { try { await fn(); } catch (e) { console.error(e); toast(errMsg(e), true); } }
+
+function M(el, n) {
+  if (!el) return;
+  if (window.renderMathInElement) {
+    try { renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) {}
+  } else if ((n || 0) < 20) setTimeout(() => M(el, (n || 0) + 1), 250);
+}
+function pd(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+function fdt(s) { const d = pd(s); if (!d) return 'ไม่กำหนด'; return `${TH_D[d.getDay()]} ${d.getDate()} ${TH_M[d.getMonth()]} ${String(d.getFullYear() + 543).slice(2)} · ${pad(d.getHours())}:${pad(d.getMinutes())} น.`; }
+function left(s) {
+  const d = pd(s); if (!d) return '';
+  const ms = d - new Date(); if (ms < 0) return 'เลยกำหนด';
+  const h = ms / 36e5;
+  if (h < 1) return `เหลือ ${Math.max(1, Math.ceil(ms / 6e4))} นาที`;
+  if (h < 24) return `เหลือ ${Math.floor(h)} ชั่วโมง`;
+  return `เหลือ ${Math.floor(h / 24)} วัน`;
+}
+function badge(st) { const m = { 'ยังไม่ส่ง': 'b-y', 'เลยกำหนด': 'b-r', 'รอตรวจ': 'b-b', 'ตรวจแล้ว': 'b-g', 'ฉบับร่าง': 'b-n' }; return `<span class="badge ${m[st] || 'b-n'}">${esc(st)}</span>`; }
+function empty(icon, msg) { return `<div class="empty"><div>${icon}</div>${esc(msg)}</div>`; }
+
+/* รูปภาพ */
+function thumbUrl(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1600'; }
+function imgTag(id, cls) { return id ? `<img class="${cls || 'qimg'}" src="${thumbUrl(id)}" data-id="${esc(id)}" onerror="imgFallback(this)" onclick="zoom(this)" alt="รูปประกอบ">` : ''; }
+async function imgFallback(el) {
+  if (el.dataset.fb) return; el.dataset.fb = 1;
+  try { el.src = await run('apiImage', [S.token, el.dataset.id]); } catch (e) { el.alt = 'โหลดรูปไม่ได้'; }
+}
+function zoom(el) { const z = $('#zoom'); z.innerHTML = `<div class="zoom">${'<img src="' + esc(el.src) + '">'}</div>`; z.firstChild.onclick = () => z.innerHTML = ''; }
+function compress(file, max = 1400, q = 0.82) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const sc = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', q));
+      };
+      im.onerror = () => rej(new Error('เปิดไฟล์รูปนี้ไม่ได้'));
+      im.src = r.result;
+    };
+    r.onerror = () => rej(new Error('อ่านไฟล์ไม่ได้'));
+    r.readAsDataURL(file);
+  });
+}
+async function uploadFile(file) { const d = await compress(file); return await call('apiUpload', d); }
+
+/* หน้าต่าง */
+function topbar(title, back) {
+  $('#top').innerHTML = `<header>${back ? '<button class="ib" id="hb" aria-label="ย้อนกลับ">‹</button>' : ''}<div class="tt">${esc(title)}</div>${S.user ? '<button class="ib sm" id="ho">ออกจากระบบ</button>' : ''}</header>`;
+  if (back) $('#hb').onclick = () => go(back);
+  if (S.user) $('#ho').onclick = async () => { if (await ask('ออกจากระบบใช่ไหม?', 'ออกจากระบบ')) logout(); };
+  const app = $('#app'); app.onclick = app.onchange = app.oninput = null;
+  window.scrollTo(0, 0);
+}
+function modal(html) { $('#modal').innerHTML = `<div class="mbg"><div class="mbox">${html}</div></div>`; $('#modal').classList.add('show'); document.body.style.overflow = 'hidden'; }
+function closeModal() { $('#modal').classList.remove('show'); $('#modal').innerHTML = ''; document.body.style.overflow = ''; }
+function ask(msg, okText, danger) {
+  return new Promise(r => {
+    const d = $('#dlg');
+    d.innerHTML = `<div class="mbg"><div class="mbox"><p style="font-size:17px;margin-top:4px">${txt(msg)}</p><div class="row end"><button class="btn ghost" id="an">ยกเลิก</button><button class="btn ${danger ? 'danger' : 'pri'}" id="ay">${esc(okText || 'ตกลง')}</button></div></div></div>`;
+    d.classList.add('show');
+    const done = v => { d.classList.remove('show'); d.innerHTML = ''; r(v); };
+    $('#an').onclick = () => done(false); $('#ay').onclick = () => done(true);
+  });
+}
+function shareLine(text) { window.open('https://line.me/R/share?text=' + encodeURIComponent(text), '_blank'); }
+
+/* ============ เข้าสู่ระบบ ============ */
+function viewLogin() {
+  S.user = null; S.token = null;
+  topbar(APP.school || 'ห้วยสะแก ออนไลน์');
+  let role = LS.get('hw_role') || 'student';
+  const draw = () => {
+    $('#app').innerHTML = `<div class="card login">
+      <div class="logo">🏫</div><h1>ห้วยสะแก ออนไลน์</h1><div class="mut">${esc(APP.school)}</div>
+      <div class="seg"><button data-r="student" class="${role === 'student' ? 'on' : ''}">🎒 นักเรียน</button><button data-r="teacher" class="${role === 'teacher' ? 'on' : ''}">👩‍🏫 ครู</button></div>
+      ${role === 'student'
+        ? `<label for="lid">รหัสนักเรียน</label><input id="lid" inputmode="numeric" autocomplete="username">
+           <label for="lpw">รหัสผ่าน</label><input id="lpw" type="password" inputmode="numeric" autocomplete="current-password">
+           <p class="hint">ครั้งแรกใช้รหัสผ่าน = เลข 4 ตัวท้ายของรหัสนักเรียน</p>`
+        : `<label for="lpw">PIN ครู</label><input id="lpw" type="password" inputmode="numeric" autocomplete="current-password">`}
+      <label class="chk"><input type="checkbox" id="lrem" checked> จำการเข้าสู่ระบบในเครื่องนี้</label>
+      <button class="btn pri big" id="lgo">เข้าสู่ระบบ</button></div>`;
+    document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { role = b.dataset.r; LS.set('hw_role', role); draw(); });
+    const submit = () => doLogin(role, role === 'student' ? $('#lid').value : '', $('#lpw').value, $('#lrem').checked);
+    $('#lgo').onclick = submit;
+    document.querySelectorAll('.login input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') submit(); });
+  };
+  draw();
+}
+async function doLogin(role, id, pin, rem, silent) {
+  id = thaiDigits(id).trim(); pin = thaiDigits(pin).trim();
+  if (!silent && ((role === 'student' && !id) || !pin)) return toast('กรุณากรอกข้อมูลให้ครบ', true);
+  load(true);
+  try {
+    const r = await run('apiLogin', [role, id, pin]);
+    S.token = r.token; S.user = r.user; LS.set('hw_role', role);
+    if (rem) LS.set('hw_cred', { role, id, pin }); else LS.del('hw_cred');
+    load(false);
+    await go(home);
+  } catch (e) {
+    load(false);
+    if (silent) { LS.del('hw_cred'); viewLogin(); }
+    toast(errMsg(e), true);
+  }
+}
+async function relogin() {
+  const c = LS.get('hw_cred'); if (!c) return false;
+  try { const r = await run('apiLogin', [c.role, c.id, c.pin]); S.token = r.token; S.user = r.user; return true; } catch (e) { return false; }
+}
+function logout() { LS.del('hw_cred'); closeModal(); viewLogin(); }
+function home() { return S.user.role === 'teacher' ? tHome() : (APP.aid && !S.deep ? sHome() : sPortal()); }
+
+/* ============ นักเรียน ============ */
+async function sHome(tab) {
+  if (tab) S.tab = tab; S.tab = S.tab || 'todo';
+  const d = await call('apiStudentHome');
+  if (APP.aid && !S.deep) { S.deep = 1; if (d.list.some(x => x.id === APP.aid)) return sOpen(APP.aid); }
+  topbar('📝 การบ้านของฉัน', () => sPortal());
+  const isTodo = x => x.status === 'ยังไม่ส่ง' || (x.status === 'เลยกำหนด');
+  const todo = d.list.filter(isTodo).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
+  const done = d.list.filter(x => !isTodo(x)).sort((a, b) => a.at < b.at ? 1 : -1);
+  const list = S.tab === 'todo' ? todo : done;
+  $('#app').innerHTML = `
+    <div class="tabs"><button data-t="todo" class="${S.tab === 'todo' ? 'on' : ''}">📝 ต้องทำ ${todo.length ? `<span class="cnt">${todo.length}</span>` : ''}</button><button data-t="done" class="${S.tab === 'done' ? 'on' : ''}">✅ ส่งแล้ว (${done.length})</button></div>
+    ${list.map(sCard).join('') || (S.tab === 'todo' ? empty('🎉', 'ไม่มีการบ้านค้าง เก่งมาก!') : empty('📭', 'ยังไม่มีการบ้านที่ส่ง'))}
+    <button class="btn ghost full" id="rf">↻ โหลดใหม่</button>`;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(() => sHome(b.dataset.t)));
+  document.querySelectorAll('.item').forEach(c => c.onclick = () => go(() => sOpen(c.dataset.id)));
+  $('#rf').onclick = () => go(() => sHome());
+}
+function pwDlg() {
+  modal(`<div class="mhead"><div class="t">🔑 เปลี่ยนรหัสผ่าน</div><button class="btn ghost" id="px">ปิด</button></div>
+    <div class="card"><label style="margin-top:0">รหัสผ่านเดิม</label><input id="po" type="password" inputmode="numeric">
+    <label>รหัสผ่านใหม่ (ตัวเลข 4–8 หลัก)</label><input id="pn" type="password" inputmode="numeric">
+    <label>พิมพ์รหัสผ่านใหม่อีกครั้ง</label><input id="pn2" type="password" inputmode="numeric">
+    <p class="hint">ลืมรหัสผ่าน ให้แจ้งครู ครูจะรีเซ็ตกลับเป็นรหัสเริ่มต้นให้</p>
+    <button class="btn pri big" id="pok">บันทึกรหัสผ่านใหม่</button></div>`);
+  $('#px').onclick = closeModal;
+  $('#pok').onclick = () => go(async () => {
+    const o = thaiDigits($('#po').value).trim(), n = thaiDigits($('#pn').value).trim();
+    if (n !== thaiDigits($('#pn2').value).trim()) throw new Error('รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน');
+    if (!/^\d{4,8}$/.test(n)) throw new Error('รหัสผ่านใหม่ต้องเป็นตัวเลข 4–8 หลัก');
+    await call('apiChangePassword', o, n);
+    const c = LS.get('hw_cred'); if (c && c.role === 'student') { c.pin = n; LS.set('hw_cred', c); }
+    S.user.defaultPw = false;
+    closeModal(); toast('เปลี่ยนรหัสผ่านแล้ว ✓'); await (S.afterPw ? S.afterPw() : sPortal()); S.afterPw = null;
+  });
+}
+const DAYS = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
+function perState(time, isToday) {
+  if (!isToday) return '';
+  const m = String(time || '').match(/(\d{1,2})[.:](\d{2})\s*[–-]\s*(\d{1,2})[.:](\d{2})/); if (!m) return '';
+  const n = new Date(), cur = n.getHours() * 60 + n.getMinutes(), a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
+  return cur >= a && cur < b ? 'now' : cur >= b ? 'past' : '';
+}
+function perList(rows, isToday) {
+  let out = '', prevEnd = '';
+  rows.sort((x, y) => +x.p - +y.p).forEach(r => {
+    const st = String(r.time || '').split(/[–-]/);
+    if (prevEnd && st[0] && st[0].trim() !== prevEnd) out += `<div class="lunch">🍚 พักกลางวัน ${esc(prevEnd)}–${esc(st[0].trim())}</div>`;
+    prevEnd = (st[1] || '').trim();
+    const ps = perState(r.time, isToday);
+    out += `<div class="per ${ps}"><div class="pn">${esc(r.p)}</div><div class="ps"><b>${esc(r.subj || '-')}</b>${ps === 'now' ? ' <span class="badge b-y">กำลังเรียน</span>' : ''}<div class="sm mut">${esc(r.time)}${r.teacher ? ' · ' + esc(r.teacher) : ''}</div></div></div>`;
+  });
+  return out;
+}
+async function sPortal() {
+  const d = await call('apiPortal');
+  S.user.defaultPw = d.user.defaultPw;
+  topbar(APP.school || 'หน้าหลักนักเรียน');
+  const h = new Date().getHours(), hi = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+  const isSchoolDay = DAYS.indexOf(d.today) >= 0;
+  $('#app').innerHTML = `
+    <div class="card hello"><div class="av">🎒</div><div style="flex:1;min-width:0"><div class="sm mut">${hi} 👋</div><b>${esc(d.user.name)}</b><div class="mut sm">ชั้น ${esc(d.user.cls)} · เลขที่ ${esc(d.user.no)}</div></div></div>
+    ${d.user.defaultPw ? '<div class="card sm" style="background:#fffbea">🔒 ยังใช้รหัสผ่านเริ่มต้นอยู่ เพื่อนอาจเข้าแทนได้ — <a href="#" id="cpw2"><b>ตั้งรหัสผ่านใหม่</b></a></div>' : ''}
+    <div class="tiles">
+      <button class="tile t1" id="go-hw">${d.hw.count ? `<span class="bd">${d.hw.count}</span>` : ''}<div class="ic">📝</div><div><b>การบ้าน</b><span>${d.hw.count ? 'ค้าง ' + d.hw.count + ' ชิ้น' : 'ไม่มีงานค้าง 🎉'}</span></div></button>
+      <button class="tile t2" id="go-gr"><div class="ic">📊</div><div><b>ผลการเรียน</b><span>คะแนน · เกรด · GPA</span></div></button>
+      <button class="tile t3" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
+      <button class="tile t4" id="go-pw"><div class="ic">🔑</div><div><b>รหัสผ่าน</b><span>เปลี่ยนรหัสผ่าน</span></div></button>
+    </div>
+    ${d.hw.next ? `<div class="card item" id="nexthw"><div class="sm mut">⏰ การบ้านที่ใกล้ส่งที่สุด</div><div class="ttl">${esc(d.hw.next.title)}</div><div class="row sm"><span>📅 ${fdt(d.hw.next.due)}</span><span class="acc">${left(d.hw.next.due)}</span></div></div>` : ''}
+    <div class="card"><div class="row"><b>📚 วันนี้เรียนอะไร</b><span class="sm mut">วัน${esc(d.today)}</span></div>
+      ${isSchoolDay && d.todayPeriods.length ? perList(d.todayPeriods, true) : `<div class="sm mut" style="padding:10px 0">${isSchoolDay ? (d.hasTimetable ? 'ไม่มีคาบเรียนวันนี้' : 'ยังไม่มีตารางเรียนของชั้นนี้') : 'วันนี้วันหยุด พักผ่อนให้เต็มที่นะ 😊'}</div>`}</div>`;
+  $('#go-hw').onclick = () => go(() => sHome('todo'));
+  if ($('#nexthw')) $('#nexthw').onclick = () => go(() => sHome('todo'));
+  $('#go-gr').onclick = () => go(sGrades);
+  $('#go-tt').onclick = () => go(sTimetable);
+  $('#go-pw').onclick = pwDlg;
+  if ($('#cpw2')) $('#cpw2').onclick = e => { e.preventDefault(); pwDlg(); };
+}
+async function sTimetable(day) {
+  const d = await call('apiTimetable');
+  const today = DAYS.indexOf(d.today) >= 0 ? d.today : 'จันทร์';
+  day = day || today;
+  topbar('📅 ตารางเรียน ' + d.cls, () => sPortal());
+  const rows = d.rows.filter(r => r.day === day);
+  $('#app').innerHTML = `<div class="filters">${DAYS.map(x => `<button data-d="${x}" class="${x === day ? 'on' : ''}">${x}${x === d.today ? ' •' : ''}</button>`).join('')}</div>
+    <div class="card">${rows.length ? perList(rows, day === d.today) : empty('📭', d.rows.length ? 'ไม่มีคาบเรียนวันนี้' : 'ยังไม่มีตารางเรียนของชั้น ' + d.cls)}</div>`;
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => go(() => sTimetableDraw(d, b.dataset.d)));
+}
+function sTimetableDraw(d, day) {
+  const rows = d.rows.filter(r => r.day === day);
+  document.querySelectorAll('.filters button').forEach(b => b.classList.toggle('on', b.dataset.d === day));
+  document.querySelector('#app .card').innerHTML = rows.length ? perList(rows, day === d.today) : empty('📭', 'ไม่มีคาบเรียนวันนี้');
+}
+function gCls(g) { const n = parseFloat(g); if (g === 'ร' || g === 'มผ' || n === 0) return 'g-f'; if (isNaN(n)) return 'g-na'; return n >= 3 ? 'g-hi' : n >= 2 ? 'g-md' : 'g-lo'; }
+async function sGrades() {
+  let d;
+  try { d = await call('apiGrades'); }
+  catch (e) {
+    if (/NEED_PW/.test(errMsg(e))) {
+      topbar('📊 ผลการเรียน', () => sPortal());
+      $('#app').innerHTML = `<div class="card login"><div class="logo">🔒</div><h2>ตั้งรหัสผ่านใหม่ก่อนดูผลการเรียน</h2><p class="mut">เพื่อไม่ให้คนอื่นเข้ามาดูคะแนนของเธอได้</p><button class="btn pri big" id="np">🔑 ตั้งรหัสผ่านใหม่</button></div>`;
+      $('#np').onclick = () => { S.afterPw = sGrades; pwDlg(); };
+      return;
+    }
+    throw e;
+  }
+  topbar('📊 ผลการเรียน', () => sPortal());
+  if (!d.found) { $('#app').innerHTML = `<div class="card">${empty('📭', d.msg)}</div>`; return; }
+  const fails = d.subjects.filter(x => gCls(x.grade) === 'g-f').length;
+  $('#app').innerHTML = `<div class="card sm mut">${esc(d.title)}</div>
+    <div class="stats" style="grid-template-columns:repeat(${d.gpaw ? 2 : 1},1fr)">${d.gpa ? `<div class="stat"><b>${esc(d.gpa)}</b><span>เกรดเฉลี่ย</span></div>` : ''}${d.gpaw ? `<div class="stat"><b>${esc(d.gpaw)}</b><span>เกรดเฉลี่ย (ถ่วงหน่วยกิต)</span></div>` : ''}</div>
+    ${fails ? `<div class="card sm" style="background:#fee2e2;color:#991b1b">⚠️ มี ${fails} วิชาที่ยังไม่ผ่าน (ร / 0) — ติดต่อครูประจำวิชาเพื่อแก้ไข</div>` : ''}
+    <div class="card"><div class="gr" style="border-bottom:2px solid var(--bd)"><span class="gn sm mut">รายวิชา</span><span class="gs sm">คะแนน</span><span class="sm mut" style="width:46px;text-align:center">เกรด</span></div>
+    ${d.subjects.map(x => `<div class="gr"><div class="gn"><b>${esc(x.name)}</b><div class="sm mut">${esc(x.code)}</div></div><span class="gs">${esc(x.score || '-')}</span><span class="gg ${gCls(x.grade)}">${esc(x.grade || '-')}</span></div>`).join('')}</div>
+    <div class="hint" style="text-align:center">ข้อมูลจากครูประจำวิชา หากมีข้อสงสัยสอบถามครูได้</div>`;
+}
+function sCard(x) {
+  const d = pd(x.due), urgent = x.status === 'ยังไม่ส่ง' && d && d - new Date() < 864e5;
+  const right = (x.status === 'ตรวจแล้ว' || x.status === 'รอตรวจ')
+    ? `<b class="score">${fmtN(x.score)}/${fmtN(x.max)}</b>`
+    : `<span class="${x.status === 'เลยกำหนด' ? 'red' : 'acc'}">${x.status === 'เลยกำหนด' ? (x.canLate ? 'เลยกำหนด · ยังส่งได้' : 'เลยกำหนด') : left(x.due)}</span>`;
+  return `<div class="card item ${urgent ? 'urgent' : ''}" data-id="${esc(x.id)}">
+    <div class="row"><span class="chip">${esc(x.subject)}</span>${badge(x.status)}</div>
+    <div class="ttl">${esc(x.title)}</div><div class="mut sm">👩‍🏫 ${esc(x.teacher)}</div>
+    <div class="row sm" style="margin-top:6px"><span>📅 ${fdt(x.due)}</span>${right}</div></div>`;
+}
+async function sOpen(aid) {
+  const d = await call('apiStudentAssignment', aid);
+  if (d.sub) return sResult(d);
+  if (d.canSubmit) return sDo(d);
+  topbar(d.a.title, () => sHome());
+  $('#app').innerHTML = `<div class="card">${empty('⏰', 'เลยกำหนดส่งแล้ว ครูไม่ได้เปิดให้ส่งช้า กรุณาติดต่อครูผู้สอน')}</div>`;
+}
+function blankAns(q) { return q.type === 'mc' ? null : q.type === 'short' ? '' : { text: '', imgs: [] }; }
+function answered(q, a) { return q.type === 'mc' ? a !== null && a !== undefined : q.type === 'short' ? !!String(a || '').trim() : !!(a && (a.text.trim() || a.imgs.length)); }
+
+function sDo(d) {
+  const a = d.a, qs = d.questions, key = 'hw_draft_' + a.id + '_' + S.user.id;
+  let ans = LS.get(key);
+  if (!Array.isArray(ans) || ans.length !== qs.length) ans = qs.map(blankAns);
+  let uploading = 0;
+  const save = () => { LS.set(key, ans); prog(); };
+  topbar(a.title, () => sHome());
+  $('#app').innerHTML = `
+    <div class="card"><div class="row"><span class="chip">${esc(a.subject)}</span><span class="sm mut">${qs.length} ข้อ · ${fmtN(a.max)} คะแนน</span></div>
+      <h2>${txt(a.title)}</h2>
+      <div class="sm mut">📅 ส่งภายใน ${fdt(a.due)} ${d.pastDue ? '<span class="red">(เลยกำหนดแล้ว — จะบันทึกว่าส่งช้า)</span>' : `<span class="acc">${left(a.due)}</span>`}</div>
+      ${a.instructions ? `<div class="instr">${txt(a.instructions)}</div>` : ''}</div>
+    ${qs.map((q, i) => qBlock(q, i, ans[i])).join('')}
+    <div class="sticky"><div class="in"><div class="prog"><div id="pbar"></div></div>
+      <div class="row"><span id="pcnt" class="sm mut"></span><button class="btn pri" id="subm">📤 ส่งการบ้าน</button></div></div></div>`;
+  M($('#app'));
+  function prog() {
+    const n = qs.filter((q, i) => answered(q, ans[i])).length;
+    $('#pbar').style.width = (n / qs.length * 100) + '%';
+    $('#pcnt').textContent = `ตอบแล้ว ${n}/${qs.length} ข้อ` + (uploading ? ' · กำลังอัปโหลดรูป…' : '');
+  }
+  prog();
+  const app = $('#app');
+  app.onchange = async e => {
+    const t = e.target;
+    if (t.type === 'radio') {
+      const i = +t.name.slice(1); ans[i] = +t.value;
+      t.closest('.choices').querySelectorAll('.choice').forEach(l => l.classList.toggle('on', l.contains(t)));
+      save();
+    } else if (t.type === 'file') {
+      const i = +t.dataset.i, files = [...t.files]; t.value = '';
+      for (const f of files) {
+        if (ans[i].imgs.length >= 5) { toast('แนบได้สูงสุด 5 รูปต่อข้อ', true); break; }
+        uploading++; prog();
+        try { const id = await uploadFile(f); ans[i].imgs.push(id); save(); drawThumbs(i); }
+        catch (err) { toast(errMsg(err), true); }
+        finally { uploading--; prog(); }
+      }
+    }
+  };
+  app.oninput = e => {
+    const t = e.target, i = +t.dataset.i;
+    if (t.classList.contains('ans')) { ans[i] = t.value; save(); }
+    if (t.classList.contains('wtxt')) { ans[i].text = t.value; save(); }
+  };
+  app.onclick = e => {
+    const k = e.target.closest('.keys button');
+    if (k) {
+      const inp = $('#a' + k.parentNode.dataset.i), v = k.dataset.k;
+      const s = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? inp.value.length;
+      inp.value = inp.value.slice(0, s) + v + inp.value.slice(en);
+      inp.focus(); inp.setSelectionRange(s + v.length, s + v.length);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const rm = e.target.closest('.th button');
+    if (rm) { const i = +rm.dataset.i; ans[i].imgs.splice(+rm.dataset.j, 1); save(); drawThumbs(i); }
+  };
+  function drawThumbs(i) { $('#th' + i).innerHTML = ans[i].imgs.map((id, j) => `<div class="th">${imgTag(id, '')}<button data-i="${i}" data-j="${j}" aria-label="ลบรูป">✕</button></div>`).join(''); }
+  qs.forEach((q, i) => { if (q.type === 'work') drawThumbs(i); });
+  $('#subm').onclick = () => go(async () => {
+    if (uploading) return toast('รอให้อัปโหลดรูปเสร็จก่อนนะ', true);
+    const miss = qs.map((q, i) => answered(q, ans[i]) ? 0 : i + 1).filter(Boolean);
+    const msg = miss.length ? `ยังไม่ได้ตอบข้อ ${miss.join(', ')}\nต้องการส่งเลยหรือไม่?` : 'ยืนยันส่งการบ้าน?\n(ส่งแล้วแก้ไขไม่ได้)';
+    if (!await ask(msg, 'ส่งเลย')) return;
+    const r = await call('apiSubmit', a.id, ans);
+    LS.del(key);
+    sResult(r, true);
+  });
+}
+function qBlock(q, i, a) {
+  let body = '';
+  if (q.type === 'mc') body = `<div class="choices">${q.choices.map((c, j) => `<label class="choice ${a === j ? 'on' : ''}"><input type="radio" name="q${i}" value="${j}" ${a === j ? 'checked' : ''}><span class="cl">${CH[j]}</span><span>${txt(c)}</span></label>`).join('')}</div>`;
+  else if (q.type === 'short') body = `<input class="ans" id="a${i}" data-i="${i}" value="${esc(a)}" placeholder="พิมพ์คำตอบ" autocomplete="off" autocapitalize="off"><div class="keys" data-i="${i}">${KEYS.map(k => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`;
+  else if (q.type === 'text') body = `<textarea class="wtxt" data-i="${i}" style="min-height:150px" placeholder="พิมพ์คำตอบและเหตุผลที่นี่">${esc(a.text)}</textarea>`;
+  else body = `<textarea class="wtxt" data-i="${i}" placeholder="พิมพ์คำตอบ/อธิบายวิธีคิด (ถ้ามี)">${esc(a.text)}</textarea>
+    <div class="thumbs" id="th${i}"></div>
+    <label class="btn up">📷 ถ่ายรูป / แนบรูปวิธีทำ<input type="file" accept="image/*" multiple data-i="${i}" hidden></label>`;
+  return `<div class="card q"><div class="qh"><b>ข้อ ${i + 1}</b><span class="pts">(${fmtN(q.points)} คะแนน)</span>${q.type === 'work' ? '<span class="chip">แสดงวิธีทำ</span>' : q.type === 'text' ? '<span class="chip">เขียนตอบ</span>' : ''}</div>
+    <div class="qt">${txt(q.text)}</div>${imgTag(q.img)}${body}</div>`;
+}
+function sResult(d, just) {
+  const a = d.a, s = d.sub, qs = d.questions;
+  topbar(a.title, () => sHome(just ? 'done' : undefined));
+  const note = s.status === 'รอตรวจ' ? '<div class="sm mut">ข้อแสดงวิธีทำ รอครูตรวจ — คะแนนอาจเพิ่มขึ้น</div>' : '';
+  const revealNote = !d.revealed ? (a.reveal === 'หลังกำหนดส่ง' ? 'เฉลยจะแสดงหลังครบกำหนดส่ง' : (a.reveal === 'ไม่แสดง' ? 'ครูไม่ได้เปิดเฉลยสำหรับการบ้านนี้' : '')) : '';
+  $('#app').innerHTML = `
+    <div class="card big-score">${just ? '<div style="font-size:40px">🎉</div><b>ส่งการบ้านเรียบร้อยแล้ว</b>' : ''}
+      <div class="n">${fmtN(s.score)}<span style="font-size:22px;color:var(--mu)">/${fmtN(s.max)}</span></div>
+      <div style="margin:6px 0">${badge(s.status)} ${s.late ? '<span class="badge b-r">ส่งช้า</span>' : ''}</div>${note}
+      <div class="sm mut">ส่งเมื่อ ${fdt(s.at)}</div></div>
+    ${s.feedback ? `<div class="card fb"><b>💬 ครูเขียนถึงเธอ</b><div>${txt(s.feedback)}</div></div>` : ''}
+    ${revealNote ? `<div class="card sm mut">ℹ️ ${esc(revealNote)}</div>` : ''}
+    ${qs.map((q, i) => rBlock(q, i, s.answers[i], s.results[i] || {})).join('')}
+    <button class="btn ghost full" id="bk">‹ กลับหน้าการบ้าน</button>`;
+  $('#bk').onclick = () => go(() => sHome('done'));
+  M($('#app'));
+}
+function rBlock(q, i, a, r) {
+  const mark = r.ok === true ? '<span class="mark grn">✓ ถูก</span>' : r.ok === false ? '<span class="mark red">✗ ผิด</span>' : '';
+  const sc = r.earned != null ? `<span class="pts">ได้ ${fmtN(r.earned)}/${fmtN(r.max)}</span>` : `<span class="pts">(${fmtN(q.points)} คะแนน)</span>`;
+  let body = '';
+  if (q.type === 'mc') body = `<div class="choices">${q.choices.map((c, j) => {
+      const cls = q.answer != null ? (j === +q.answer ? 'right' : (j === a ? 'wrong' : '')) : (j === a ? 'on' : '');
+      return `<div class="choice ${cls}"><span class="cl">${CH[j]}</span><span>${txt(c)}</span></div>`; }).join('')}</div>`;
+  else if (q.type === 'short') body = `<div class="ansbox">คำตอบของฉัน: <b>${esc(a || '—')}</b></div>${q.answer != null ? `<div class="keybox">เฉลย: <b>${esc(String(q.answer).split('|')[0])}</b></div>` : ''}`;
+  else if (q.type === 'text') body = `<div class="ansbox">คำตอบของฉัน:<br>${a && a.text ? txt(a.text) : '—'}</div>${q.answer ? `<div class="keybox">แนวคำตอบ: ${txt(q.answer)}</div>` : ''}`;
+  else body = `${a && a.text ? `<div class="ansbox">${txt(a.text)}</div>` : ''}<div class="thumbs">${(a && a.imgs || []).map(id => `<div class="th">${imgTag(id, '')}</div>`).join('')}</div>`;
+  return `<div class="card q"><div class="qh"><b>ข้อ ${i + 1}</b>${sc}${mark}</div><div class="qt">${txt(q.text)}</div>${imgTag(q.img)}${body}</div>`;
+}
+
+/* ============ ครู: หน้าหลัก ============ */
+async function tHome() {
+  const d = await call('apiTeacherHome');
+  S.classes = d.classes;
+  if (APP.aid && !S.deep) { S.deep = 1; if (d.list.some(x => x.id === APP.aid)) return tSubs(APP.aid); }
+  topbar('การบ้านที่สั่ง');
+  const f = S.tcls || '';
+  const list = d.list.filter(x => !f || x.classes.indexOf(f) >= 0);
+  $('#app').innerHTML = `
+    <div class="card hello"><div class="av">👩‍🏫</div><div style="flex:1"><b>${esc(d.user.name)}</b><div class="mut sm">${esc(d.user.subject || '')}</div></div></div>
+    <button class="btn pri big" id="new" style="margin:0 0 12px">＋ สั่งการบ้านใหม่</button>
+    <div class="filters"><button data-c="" class="${!f ? 'on' : ''}">ทุกชั้น</button>${d.classes.map(c => `<button data-c="${esc(c)}" class="${f === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+    ${list.map(tCard).join('') || empty('📝', 'ยังไม่มีการบ้าน กด “สั่งการบ้านใหม่” เพื่อเริ่ม')}`;
+  $('#new').onclick = () => go(() => tEdit());
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { S.tcls = b.dataset.c; go(tHome); });
+  document.querySelectorAll('.item').forEach(c => c.onclick = e => {
+    const id = c.dataset.id, act = e.target.dataset && e.target.dataset.act;
+    if (act === 'edit') return go(() => tEdit(id));
+    if (act === 'copy') return go(() => tEdit(id, true));
+    if (act === 'del') return go(async () => {
+      if (!await ask('ลบการบ้านนี้และงานที่นักเรียนส่งทั้งหมด?\n(กู้คืนไม่ได้)', 'ลบ', true)) return;
+      await call('apiDeleteAssignment', id); toast('ลบแล้ว'); await tHome();
+    });
+    go(() => tSubs(id));
+  });
+}
+function tCard(x) {
+  const pct = x.total ? Math.round(x.sent / x.total * 100) : 0, d = pd(x.due);
+  return `<div class="card item" data-id="${esc(x.id)}">
+    <div class="row"><span class="chip">${esc(x.classes.join(', '))}</span><span>${x.status === 'ฉบับร่าง' ? badge('ฉบับร่าง') : ''} ${x.pending ? `<span class="badge b-b">รอตรวจ ${x.pending}</span>` : ''}</span></div>
+    <div class="ttl">${esc(x.title)}</div>
+    <div class="sm mut">📅 ${fdt(x.due)} ${d && d < new Date() ? '<span class="red">· ครบกำหนดแล้ว</span>' : ''}</div>
+    <div class="prog"><div style="width:${pct}%"></div></div>
+    <div class="row sm"><span>ส่งแล้ว <b>${x.sent}</b>/${x.total} คน</span>
+    <span class="acts"><button data-act="edit">✏️ แก้ไข</button><button data-act="copy">⧉ คัดลอก</button><button data-act="del" class="red">🗑</button></span></div></div>`;
+}
+
+/* ============ ครู: สร้าง/แก้ไขการบ้าน ============ */
+function newQ(type) { if (type === 'text') return { type, text: '', img: '', answer: '', points: 2 }; return type === 'mc' ? { type, text: '', img: '', choices: ['', '', '', ''], answer: -1, points: 1 } : type === 'short' ? { type, text: '', img: '', answer: '', exact: false, points: 1 } : { type, text: '', img: '', points: 2 }; }
+function defaultDue() { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T16:30`; }
+async function tEdit(id, copy) {
+  let a;
+  if (id) {
+    a = await call('apiGetAssignment', id);
+    if (copy) { a.id = ''; a.title += ' (สำเนา)'; a.status = 'ฉบับร่าง'; a.due = defaultDue(); }
+  } else a = { id: '', title: '', subject: S.user.subject || 'คณิตศาสตร์', classes: S.tcls ? [S.tcls] : [], due: defaultDue(), instructions: '', reveal: 'หลังกำหนดส่ง', allowLate: true, status: 'ฉบับร่าง', questions: [newQ('mc')] };
+  S.ed = a;
+  drawEd();
+}
+const MATHBAR = [['x²', '^{2}'], ['เศษส่วน', '\\frac{a}{b}'], ['√', '\\sqrt{x}'], ['×', '\\times '], ['÷', '\\div '], ['π', '\\pi '], ['≤', '\\le '], ['≥', '\\ge '], ['≠', '\\ne '], ['°', '^{\\circ}'], ['∠', '\\angle '], ['△', '\\triangle '], ['±', '\\pm ']];
+function drawEd() {
+  const a = S.ed;
+  topbar(a.id ? 'แก้ไขการบ้าน' : 'สั่งการบ้านใหม่', async () => { if (await ask('ออกโดยไม่บันทึก?', 'ออก')) await tHome(); });
+  const total = a.questions.reduce((t, q) => t + (parseFloat(q.points) || 0), 0);
+  $('#app').innerHTML = `
+    <div class="card">
+      <label>ชื่อการบ้าน *</label><input data-f="title" value="${esc(a.title)}" placeholder="เช่น แบบฝึกหัด 2.1 สมการเชิงเส้นตัวแปรเดียว">
+      <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:140px"><label>วิชา</label><input data-f="subject" value="${esc(a.subject)}"></div>
+      <div style="flex:1;min-width:200px"><label>กำหนดส่ง</label><input type="datetime-local" data-f="due" value="${esc(a.due)}"></div></div>
+      <label>สั่งให้ชั้น *</label><div class="clsgrid">${(S.classes || []).map(c => `<label class="${a.classes.indexOf(c) >= 0 ? 'on' : ''}"><input type="checkbox" data-cls="${esc(c)}" ${a.classes.indexOf(c) >= 0 ? 'checked' : ''}>${esc(c)}</label>`).join('') || '<span class="mut sm">ยังไม่มีรายชื่อนักเรียนในชีต “นักเรียน”</span>'}</div>
+      <label>คำชี้แจง (ถ้ามี)</label><textarea data-f="instructions" placeholder="เช่น ทำทุกข้อ แสดงวิธีทำให้ชัดเจน">${esc(a.instructions)}</textarea>
+      <details style="margin-top:12px"><summary>ตั้งค่าเพิ่มเติม</summary>
+        <label>แสดงเฉลยให้นักเรียน</label><select data-f="reveal">${['หลังกำหนดส่ง', 'ทันที', 'ไม่แสดง'].map(v => `<option ${a.reveal === v ? 'selected' : ''} value="${v}">${v === 'ทันที' ? 'ทันทีหลังส่ง' : v}</option>`).join('')}</select>
+        <label class="chk"><input type="checkbox" data-f="allowLate" ${a.allowLate ? 'checked' : ''}> ให้ส่งช้าได้ (ระบบจะทำเครื่องหมาย “ส่งช้า”)</label>
+      </details>
+    </div>
+    <div class="mathbar"><span class="sm mut" style="align-self:center;white-space:nowrap">ใส่สูตร:</span>${MATHBAR.map((m, k) => `<button type="button" data-m="${k}">${esc(m[0])}</button>`).join('')}</div>
+    <div class="hint" style="margin:-4px 0 10px">เขียนสูตรไว้ใน $...$ เช่น <code>$x^{2}+3x=10$</code> ระบบจะแสดงเป็นสูตรสวยงาม</div>
+    ${a.questions.map(eqBlock).join('')}
+    <div class="card"><div class="addq"><button class="btn" data-add="mc">＋ ปรนัย</button><button class="btn" data-add="short">＋ เติมคำตอบ</button><button class="btn" data-add="work">＋ แสดงวิธีทำ</button></div>
+      <button class="btn ghost full" id="bulk" style="margin-top:8px">📋 วางโจทย์หลายข้อพร้อมกัน</button></div>
+    <div class="sticky"><div class="in row"><span class="sm">${a.questions.length} ข้อ · คะแนนเต็ม <b id="tot">${fmtN(total)}</b></span>
+      <span class="row">${a.id && a.status === 'เผยแพร่' ? '<button class="btn pri" id="supd">💾 บันทึกการแก้ไข</button>' : '<button class="btn" id="sdraft">บันทึกร่าง</button><button class="btn pri" id="spub">📢 เผยแพร่</button>'}</span></div></div>`;
+  a.questions.forEach((q, i) => preview(i));
+  bindEd();
+}
+function eqBlock(q, i) {
+  const n = S.ed.questions.length;
+  let body = '';
+  if (q.type === 'mc') body = `<div class="hint" style="margin:8px 0">ตัวเลือก — แตะวงกลมหน้าข้อที่ถูก</div>${q.choices.map((c, j) => `<div class="ech"><input type="radio" name="ea${i}" data-q="${i}" data-ans="${j}" ${+q.answer === j ? 'checked' : ''} aria-label="ข้อถูก"><b>${CH[j]}</b><input data-q="${i}" data-c="${j}" value="${esc(c)}" placeholder="ตัวเลือก ${CH[j]}">${q.choices.length > 2 ? `<button class="x" data-q="${i}" data-rmc="${j}" aria-label="ลบตัวเลือก">✕</button>` : ''}</div>`).join('')}${q.choices.length < 6 ? `<button class="mini" data-q="${i}" data-addc="1">＋ เพิ่มตัวเลือก</button>` : ''}`;
+  else if (q.type === 'short') body = `<label>เฉลย *</label><input data-q="${i}" data-f="answer" value="${esc(q.answer)}" placeholder="เช่น 4   หรือ   0.5|1/2">
+      <label class="chk"><input type="checkbox" data-q="${i}" data-f="exact" ${q.exact ? 'checked' : ''}> ต้องตรงทุกตัวอักษร (เช่น ต้องตอบเป็นเศษส่วนอย่างต่ำ)</label>
+      <div class="hint">ตรวจอัตโนมัติ: 0.5 = 1/2 = .5 · เลขไทยได้ · ไม่สนช่องว่าง · x=5 ถือว่าตอบ 5 · มีหลายคำตอบที่ถูกให้คั่นด้วย |</div>`;
+  else if (q.type === 'text') body = `<label>แนวคำตอบ (ไม่บังคับ — ใช้ตอนตรวจ และแสดงให้นักเรียนตอนเปิดเฉลย)</label><textarea data-q="${i}" data-f="answer" placeholder="เช่น ค่าเฉลี่ยเลขคณิต เพราะข้อมูลไม่มีค่าที่ผิดปกติ">${esc(q.answer || '')}</textarea>
+      <div class="hint">✍️ นักเรียนพิมพ์คำตอบและเหตุผลในแอป — ครูให้คะแนนเองในหน้าตรวจงาน</div>`;
+  else body = `<div class="hint" style="margin-top:8px">📷 นักเรียนถ่ายรูปวิธีทำส่ง — ครูให้คะแนนเองในหน้าตรวจงาน</div>`;
+  return `<div class="card eq" id="eq${i}">
+    <div class="qh"><b>ข้อ ${i + 1}</b><select data-q="${i}" data-type="1"><option value="mc" ${q.type === 'mc' ? 'selected' : ''}>ปรนัย</option><option value="short" ${q.type === 'short' ? 'selected' : ''}>เติมคำตอบ</option><option value="work" ${q.type === 'work' ? 'selected' : ''}>แสดงวิธีทำ (แนบรูป)</option><option value="text" ${q.type === 'text' ? 'selected' : ''}>เขียนตอบ (พิมพ์เหตุผล)</option></select>
+      <input type="number" min="0" step="0.5" data-q="${i}" data-f="points" value="${esc(q.points)}" aria-label="คะแนน"><span class="sm mut">คะแนน</span></div>
+    <textarea data-q="${i}" data-f="text" placeholder="โจทย์ เช่น จงหาค่า $x$ จากสมการ $2x+3=11$">${esc(q.text)}</textarea>
+    <div class="prev" id="pv${i}"></div>
+    ${q.img ? `<div class="th" style="display:inline-block;margin-top:8px">${imgTag(q.img, '')}<button data-q="${i}" data-rmimg="1" aria-label="ลบรูป">✕</button></div>` : `<label class="mini" style="display:inline-block;margin-top:8px;font-weight:400">🖼 แนบรูปโจทย์ (กราฟ/รูปเรขาคณิต)<input type="file" accept="image/*" data-q="${i}" data-qimg="1" hidden></label>`}
+    ${body}
+    <div class="row" style="margin-top:10px"><span></span><span class="tools"><button data-q="${i}" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="เลื่อนขึ้น">↑</button><button data-q="${i}" data-mv="1" ${i === n - 1 ? 'disabled' : ''} aria-label="เลื่อนลง">↓</button><button data-q="${i}" data-dup="1" aria-label="ทำซ้ำ">⧉</button><button data-q="${i}" data-del="1" aria-label="ลบข้อ" style="color:var(--r)">🗑</button></span></div></div>`;
+}
+let pvT = {};
+function preview(i) {
+  const q = S.ed.questions[i], el = $('#pv' + i); if (!el) return;
+  const hasMath = s => /\$/.test(s || '');
+  const parts = [];
+  if (hasMath(q.text)) parts.push(txt(q.text));
+  if (q.type === 'mc') q.choices.forEach((c, j) => { if (hasMath(c)) parts.push(`${CH[j]}. ${txt(c)}`); });
+  el.innerHTML = parts.length ? '<div class="sm mut">ตัวอย่างที่นักเรียนเห็น:</div>' + parts.join('<br>') : '';
+  M(el);
+}
+function totalPts() { $('#tot').textContent = fmtN(S.ed.questions.reduce((t, q) => t + (parseFloat(q.points) || 0), 0)); }
+function bindEd() {
+  const a = S.ed, app = $('#app');
+  S.lastF = null;
+  if (!app._fin) { app._fin = 1; app.addEventListener('focusin', e => { if (S.ed && e.target.matches && e.target.matches('textarea[data-f=text],input[data-c],textarea[data-f=instructions]')) S.lastF = e.target; }); }
+  app.oninput = e => {
+    const t = e.target, f = t.dataset.f, qi = t.dataset.q;
+    if (qi === undefined) {
+      if (f && f !== 'allowLate') a[f] = t.value;
+      return;
+    }
+    const q = a.questions[+qi];
+    if (t.dataset.c !== undefined) { q.choices[+t.dataset.c] = t.value; schedPv(+qi); }
+    else if (f === 'text') { q.text = t.value; schedPv(+qi); }
+    else if (f === 'answer') q.answer = t.value;
+    else if (f === 'points') { q.points = t.value; totalPts(); }
+  };
+  app.onchange = async e => {
+    const t = e.target, qi = t.dataset.q;
+    if (t.dataset.cls !== undefined) {
+      const c = t.dataset.cls; a.classes = a.classes.filter(x => x !== c); if (t.checked) a.classes.push(c);
+      t.parentNode.classList.toggle('on', t.checked); return;
+    }
+    if (t.dataset.f === 'allowLate') { a.allowLate = t.checked; return; }
+    if (t.dataset.f === 'reveal' || t.dataset.f === 'due') { a[t.dataset.f] = t.value; return; }
+    if (qi === undefined) return;
+    const q = a.questions[+qi];
+    if (t.dataset.ans !== undefined) q.answer = +t.dataset.ans;
+    else if (t.dataset.f === 'exact') q.exact = t.checked;
+    else if (t.dataset.type) {
+      const nq = newQ(t.value); nq.text = q.text; nq.img = q.img; nq.points = q.points;
+      a.questions[+qi] = nq; drawEd();
+    } else if (t.dataset.qimg) {
+      const f = t.files[0]; t.value = ''; if (!f) return;
+      go(async () => { q.img = await uploadFile(f); drawEd(); });
+    }
+  };
+  app.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset, qs = a.questions;
+    if (d.m !== undefined) {
+      const el = S.lastF; if (!el || !document.body.contains(el)) return toast('แตะในช่องโจทย์ก่อน แล้วค่อยกดปุ่มสูตร');
+      const ins = MATHBAR[+d.m][1], s = el.selectionStart, en = el.selectionEnd;
+      const inside = (el.value.slice(0, s).split('$').length - 1) % 2 === 1;
+      const v = inside ? ins : '$' + ins + '$';
+      el.value = el.value.slice(0, s) + v + el.value.slice(en);
+      el.focus(); el.setSelectionRange(s + v.length - (inside ? 0 : 1), s + v.length - (inside ? 0 : 1));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (d.add) { qs.push(newQ(d.add)); drawEd(); setTimeout(() => $('#eq' + (qs.length - 1)).scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); return; }
+    if (b.id === 'bulk') return bulkDlg();
+    if (b.id === 'sdraft') return go(() => saveEd('ฉบับร่าง'));
+    if (b.id === 'spub') return go(() => saveEd('เผยแพร่'));
+    if (b.id === 'supd') return go(() => saveEd('เผยแพร่', true));
+    if (d.q === undefined) return;
+    const i = +d.q;
+    if (d.addc) { qs[i].choices.push(''); drawEd(); }
+    else if (d.rmc !== undefined) { const j = +d.rmc; qs[i].choices.splice(j, 1); if (+qs[i].answer === j) qs[i].answer = -1; else if (+qs[i].answer > j) qs[i].answer--; drawEd(); }
+    else if (d.rmimg) { qs[i].img = ''; drawEd(); }
+    else if (d.mv) { const j = i + +d.mv; [qs[i], qs[j]] = [qs[j], qs[i]]; drawEd(); }
+    else if (d.dup) { qs.splice(i + 1, 0, JSON.parse(JSON.stringify(qs[i]))); drawEd(); }
+    else if (d.del) { if (qs.length === 1) return toast('ต้องมีอย่างน้อย 1 ข้อ', true); qs.splice(i, 1); drawEd(); }
+  };
+}
+function schedPv(i) { clearTimeout(pvT[i]); pvT[i] = setTimeout(() => preview(i), 400); }
+async function saveEd(status, isUpdate) {
+  const a = S.ed;
+  const bad = (i, m) => { const el = $('#eq' + i); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); throw new Error(`ข้อ ${i + 1}: ${m}`); };
+  if (!a.title.trim()) { window.scrollTo(0, 0); throw new Error('กรุณาใส่ชื่อการบ้าน'); }
+  if (!a.classes.length) { window.scrollTo(0, 0); throw new Error('กรุณาเลือกชั้นที่สั่ง'); }
+  a.questions.forEach((q, i) => {
+    if (!q.text.trim() && !q.img) bad(i, 'ยังไม่มีโจทย์');
+    if (q.type === 'mc') {
+      q.choices = q.choices.map(c => c.trim());
+      if (q.choices.filter(Boolean).length < 2) bad(i, 'ต้องมีตัวเลือกอย่างน้อย 2 ตัว');
+      if (q.choices.some(c => !c)) bad(i, 'มีตัวเลือกที่ว่างอยู่ (ลบออกหรือกรอกให้ครบ)');
+      if (!(+q.answer >= 0 && +q.answer < q.choices.length)) bad(i, 'ยังไม่ได้เลือกข้อที่ถูก (แตะวงกลมหน้าตัวเลือก)');
+    }
+    if (q.type === 'short' && !String(q.answer).trim()) bad(i, 'ยังไม่ได้ใส่เฉลย');
+  });
+  if (status === 'เผยแพร่' && !isUpdate && !await ask(`เผยแพร่การบ้านให้ชั้น ${a.classes.join(', ')}?\nนักเรียนจะเห็นทันที`, 'เผยแพร่')) return;
+  const id = await call('apiSaveAssignment', Object.assign({}, a, { status }));
+  a.id = id; a.status = status;
+  toast(isUpdate ? 'บันทึกแล้ว · ตรวจงานที่ส่งมาใหม่ตามเฉลยล่าสุด ✓' : status === 'เผยแพร่' ? 'เผยแพร่แล้ว ✓' : 'บันทึกร่างแล้ว ✓');
+  if (status === 'เผยแพร่') await tSubs(id, null, !isUpdate); else drawEd();
+}
+function parseBulk(t) {
+  const out = []; let cur = null;
+  const mk = text => { cur = { type: 'short', text, img: '', choices: [], answer: '', exact: false, points: 1 }; out.push(cur); };
+  t.split(/\r?\n/).forEach(raw => {
+    const l = thaiDigits(raw).trim(); let m;
+    if (!l) return;
+    if ((m = l.match(/^(?:ข้อ\s*)?(\d+)\s*[.)]\s*(.*)$/))) return mk(m[2]);
+    if (!cur) return mk(l);
+    if ((m = l.match(/^(\*)?\s*([กขคงจฉ]|[a-fA-F])\s*[.)]\s*(.*)$/))) { cur.type = 'mc'; if (m[1]) cur.answer = cur.choices.length; cur.choices.push(m[3]); return; }
+    if ((m = l.match(/^(?:ตอบ|คำตอบ|เฉลย)\s*[:：]?\s*(.*)$/))) {
+      const v = m[1].trim();
+      if (cur.type === 'mc') { const k = v.replace(/[.)\s]/g, ''); let idx = CH.indexOf(k); if (idx < 0) idx = 'abcdef'.indexOf(k.toLowerCase()); if (k.length === 1 && idx >= 0) cur.answer = idx; }
+      else cur.answer = v;
+      return;
+    }
+    if (/^(?:แสดง)?วิธีทำ$/.test(l)) { cur.type = 'work'; cur.points = 2; return; }
+    if (/^เขียนตอบ$/.test(l)) { cur.type = 'text'; cur.points = 2; return; }
+    cur.text += '\n' + l;
+  });
+  out.forEach(q => { if (q.type === 'mc') { if (typeof q.answer !== 'number') q.answer = -1; delete q.exact; } else delete q.choices; if (q.type === 'work') delete q.answer; if (q.type === 'text' && q.answer === undefined) q.answer = ''; });
+  return out;
+}
+function bulkDlg() {
+  const ex = '1. 2x + 3 = 11 แล้ว x มีค่าเท่าใด\nก. 3\n*ข. 4\nค. 5\nง. 7\n\n2. $\\frac{1}{2}+\\frac{1}{4}$ เท่ากับเท่าใด\nตอบ: 3/4\n\n3. จงแก้สมการ 3(x − 2) = 12 พร้อมแสดงวิธีทำ\nวิธีทำ';
+  modal(`<div class="mhead"><div class="t">📋 วางโจทย์หลายข้อ</div><button class="btn ghost" id="bx">ปิด</button></div>
+    <div class="card sm"><b>รูปแบบ:</b> ขึ้นข้อใหม่ด้วย “1.” · ตัวเลือก “ก.” “ข.” … ใส่ <b>*</b> หน้าข้อถูก (หรือบรรทัด “ตอบ: ข”) · ข้อเติมคำตอบใส่ “ตอบ: …” · ข้อแสดงวิธีทำพิมพ์ “วิธีทำ”</div>
+    <textarea id="bt" style="min-height:260px" placeholder="${esc(ex)}"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="bex">ใส่ตัวอย่าง</button><button class="btn pri" id="bok">เพิ่มโจทย์</button></div>`);
+  $('#bx').onclick = closeModal;
+  $('#bex').onclick = () => $('#bt').value = ex;
+  $('#bok').onclick = () => {
+    const qs = parseBulk($('#bt').value);
+    if (!qs.length) return toast('ไม่พบโจทย์', true);
+    const qsE = S.ed.questions;
+    if (qsE.length === 1 && !qsE[0].text.trim() && !qsE[0].img) qsE.pop();
+    qsE.push(...qs);
+    closeModal(); drawEd();
+    const warn = qs.filter(q => (q.type === 'mc' && q.answer < 0) || (q.type === 'short' && !q.answer)).length;
+    toast(`เพิ่ม ${qs.length} ข้อแล้ว` + (warn ? ` · มี ${warn} ข้อที่ยังไม่มีเฉลย` : ''), !!warn);
+  };
+}
+
+/* ============ ครู: ดูการส่ง / ตรวจงาน ============ */
+async function tSubs(aid, filter, justPub) {
+  const d = await call('apiSubmissions', aid);
+  S.sd = d; if (filter !== undefined && filter !== null) S.sf = filter; S.sf = S.sf || 'all';
+  topbar(d.a.title, () => tHome());
+  const r = d.rows, sent = r.filter(x => x.score !== null), pend = r.filter(x => x.status === 'รอตรวจ'), notS = r.filter(x => x.score === null);
+  const F = { all: r, sent, pend, not: notS }, list = F[S.sf] || r;
+  let lastCls = '';
+  $('#app').innerHTML = `
+    ${justPub ? '<div class="card" style="background:#ecfdf3;border-color:#bbf7d0"><b>✅ เผยแพร่แล้ว</b><div class="sm">กด “ส่งลิงก์เข้า LINE” เพื่อแจ้งนักเรียนในกลุ่มห้อง</div></div>' : ''}
+    ${d.a.status === 'ฉบับร่าง' ? '<div class="card sm" style="background:#fffbea">📝 การบ้านนี้ยังเป็น <b>ฉบับร่าง</b> นักเรียนยังมองไม่เห็น — กด “แก้ไข” แล้วกดเผยแพร่</div>' : ''}
+    <div class="stats"><div class="stat"><b>${sent.length}/${r.length}</b><span>ส่งแล้ว</span></div><div class="stat"><b>${notS.length}</b><span>ยังไม่ส่ง</span></div><div class="stat"><b>${pend.length}</b><span>รอตรวจ</span></div><div class="stat"><b>${d.avg == null ? '-' : fmtN(d.avg)}</b><span>เฉลี่ย/${fmtN(d.a.max)}</span></div></div>
+    <div class="btnrow"><button class="btn" id="shl">🔗 ส่งลิงก์เข้า LINE</button><button class="btn" id="shr">📢 เตือนคนยังไม่ส่ง</button><button class="btn" id="exp">📊 ส่งออกคะแนน</button><button class="btn" id="edt">✏️ แก้ไขการบ้าน</button></div>
+    <div class="card"><details><summary>📈 วิเคราะห์รายข้อ (ข้อไหนนักเรียนผิดเยอะ)</summary>${qAnalysis(d)}</details></div>
+    <div class="filters">${[['all', 'ทั้งหมด', r.length], ['sent', 'ส่งแล้ว', sent.length], ['pend', 'รอตรวจ', pend.length], ['not', 'ยังไม่ส่ง', notS.length]].map(([k, l, n]) => `<button data-f="${k}" class="${S.sf === k ? 'on' : ''}">${l} (${n})</button>`).join('')}</div>
+    <div class="card" style="padding:6px 12px">${list.map(x => {
+      const h = x.cls !== lastCls && d.a.classes.length > 1 ? `<div class="clshead">${esc(x.cls)}</div>` : ''; lastCls = x.cls;
+      return h + `<div class="srow" data-sid="${esc(x.sid)}"><span class="no">${esc(x.no)}</span><div class="nm"><div>${esc(x.name)}</div>${x.at ? `<div class="sm mut">ส่ง ${fdt(x.at)}${x.late ? ' <span class="red">· ส่งช้า</span>' : ''}</div>` : ''}</div>${x.score !== null ? `<b class="${x.status === 'รอตรวจ' ? 'acc' : 'score'}">${fmtN(x.score)}</b>` : ''}${badge(x.status)}</div>`;
+    }).join('') || empty('👌', 'ไม่มีรายการ')}</div>`;
+  M($('#app'));
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => go(() => tSubs(aid, b.dataset.f)));
+  document.querySelectorAll('.srow').forEach(rw => rw.onclick = () => {
+    const x = r.find(y => y.sid === rw.dataset.sid);
+    if (x.score === null) return toast(x.name + ' ยังไม่ส่ง');
+    go(() => tDetail(aid, x.sid));
+  });
+  const link = APP.pub ? APP.pub + '?a=' + encodeURIComponent(d.a.id) : d.link;
+  const head = `📐 การบ้าน: ${d.a.title}\nชั้น ${d.a.classes.join(', ')}\n⏰ ส่งภายใน ${fdt(d.a.due)}`;
+  $('#shl').onclick = () => shareLine(`${head}\n\nเข้าทำการบ้านได้ที่ 👇\n${link}`);
+  $('#shr').onclick = () => {
+    if (!notS.length) return toast('ส่งครบทุกคนแล้ว 🎉');
+    let c = '', lines = [];
+    notS.forEach(x => { if (x.cls !== c) { c = x.cls; lines.push(`\n[${c}]`); } lines.push(`เลขที่ ${x.no} ${x.name}`); });
+    shareLine(`📢 ยังไม่ส่งการบ้าน “${d.a.title}” (${notS.length} คน)\n⏰ กำหนดส่ง ${fdt(d.a.due)}${lines.join('\n')}\n\nส่งได้ที่ 👇\n${link}`);
+  };
+  $('#exp').onclick = () => go(async () => { const url = await call('apiExport', aid); toast('สร้างชีตคะแนนแล้ว'); window.open(url, '_blank'); });
+  $('#edt').onclick = () => go(() => tEdit(aid));
+}
+function qAnalysis(d) {
+  if (!d.qstats.some(s => s.n)) return '<div class="sm mut" style="margin-top:8px">ยังไม่มีข้อมูล รอนักเรียนส่งงานก่อน</div>';
+  return d.qstats.map((s, i) => {
+    const q = d.a.questions[i], p = s.pct, col = p == null ? '#ccc' : p < 50 ? 'var(--r)' : p < 75 ? 'var(--y)' : 'var(--g)';
+    const dist = s.dist ? `<div class="dist">${s.dist.map((n, j) => j === +s.answer ? `<b>${CH[j]}✓ ${n}</b>` : `${CH[j]} ${n}`).join(' · ')}</div>` : '';
+    const short = String(q.text || '').replace(/\n/g, ' ');
+    return `<div class="qa"><div class="row sm"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>ข้อ ${i + 1}</b> ${esc(short.length > 60 ? short.slice(0, 60) + '…' : short)}</span><b style="color:${col}">${p == null ? 'รอตรวจ' : p + '%'}</b></div>
+      <div class="bar"><div style="width:${p || 0}%;background:${col}"></div></div>${dist}</div>`;
+  }).join('') + '<div class="hint">% = คะแนนเฉลี่ยของข้อนั้น · ข้อสีแดง (ต่ำกว่า 50%) ควรสอนซ่อม</div>';
+}
+async function tDetail(aid, sid) {
+  const d = await call('apiSubDetail', aid, sid), s = d.sub, qs = d.questions;
+  const order = S.sd.rows.filter(x => x.score !== null).map(x => x.sid);
+  const next = order[order.indexOf(sid) + 1];
+  modal(`<div class="mhead"><div class="t">${esc(s.name)} <span class="sm mut">${esc(s.cls)}</span></div><button class="btn ghost" id="dx">ปิด</button></div>
+    <div class="card row"><span class="sm">ส่ง ${fdt(s.at)} ${s.late ? '<span class="badge b-r">ส่งช้า</span>' : ''}</span><span>${badge(s.status)} <b class="score" id="dsum">${fmtN(s.score)}/${fmtN(d.max)}</b></span></div>
+    ${qs.map((q, i) => {
+      const a = s.answers[i], r = s.results[i] || {}, val = ((q.type === 'work' || q.type === 'text') && !r.manual) ? '' : r.earned;
+      let ans = '';
+      if (q.type === 'mc') ans = `<div class="choices">${q.choices.map((c, j) => `<div class="choice ${j === +q.answer ? 'right' : (j === a ? 'wrong' : '')}"><span class="cl">${CH[j]}</span><span>${txt(c)}</span></div>`).join('')}</div>`;
+      else if (q.type === 'short') ans = `<div class="ansbox">นักเรียนตอบ: <b>${esc(a || '—')}</b></div><div class="keybox">เฉลย: ${esc(q.answer)}</div>`;
+      else if (q.type === 'text') ans = `<div class="ansbox">${a && a.text ? txt(a.text) : '<span class="mut">— ไม่ได้ตอบ —</span>'}</div>${q.answer ? `<div class="keybox">แนวคำตอบ: ${txt(q.answer)}</div>` : ''}`;
+      else ans = `${a && a.text ? `<div class="ansbox">${txt(a.text)}</div>` : ''}<div class="thumbs">${(a && a.imgs || []).map(id => `<div class="th">${imgTag(id, '')}</div>`).join('') || '<span class="sm mut">ไม่ได้แนบรูป</span>'}</div>`;
+      const mark = r.ok === true ? '<span class="mark grn">✓</span>' : r.ok === false ? '<span class="mark red">✗</span>' : '';
+      return `<div class="card q"><div class="qh"><b>ข้อ ${i + 1}</b>${mark}<span style="flex:1"></span><input type="number" class="gsc" data-i="${i}" data-type="${q.type}" data-m="${r.manual ? 1 : ''}" value="${val == null ? '' : val}" min="0" max="${q.points}" step="0.5" style="width:80px;min-height:38px;text-align:center" placeholder="?"><span class="sm mut">/${fmtN(q.points)}</span></div>
+        <div class="qt">${txt(q.text)}</div>${imgTag(q.img)}${ans}</div>`;
+    }).join('')}
+    <div class="card"><label style="margin-top:0">💬 ความเห็นถึงนักเรียน</label><textarea id="dfb" placeholder="เช่น ทำได้ดีมาก ระวังเรื่องเครื่องหมายลบนะ">${esc(s.feedback)}</textarea></div>
+    <div class="btnrow"><button class="btn danger" id="drs">↺ ให้ทำใหม่</button><button class="btn pri" id="dsv">💾 บันทึก${next ? ' & คนถัดไป' : ''}</button></div>`);
+  M($('#modal'));
+  document.querySelectorAll('.gsc').forEach(el => el.oninput = () => { el.dataset.m = 1; });
+  $('#dx').onclick = async () => { closeModal(); await go(() => tSubs(aid)); };
+  $('#drs').onclick = () => go(async () => {
+    if (!await ask(`ลบงานที่ ${s.name} ส่ง เพื่อให้ทำใหม่?`, 'ให้ทำใหม่', true)) return;
+    await call('apiResetSubmission', aid, sid); closeModal(); toast('เปิดให้ทำใหม่แล้ว'); await tSubs(aid);
+  });
+  $('#dsv').onclick = () => go(async () => {
+    const man = {};
+    let over = false;
+    document.querySelectorAll('.gsc').forEach(el => {
+      const i = +el.dataset.i, v = el.value.trim();
+      if (v !== '' && (+v > qs[i].points || +v < 0)) over = true;
+      if ((el.dataset.type === 'work' || el.dataset.type === 'text' || el.dataset.m) && v !== '') man[i] = +v;
+    });
+    if (over) return toast('คะแนนเกินคะแนนเต็มของข้อ', true);
+    const r = await call('apiGrade', aid, sid, man, $('#dfb').value);
+    toast(`บันทึกแล้ว · ${fmtN(r.score)} คะแนน`);
+    if (next) await tDetail(aid, next); else { closeModal(); await tSubs(aid); }
+  });
+}
+
+/* ============ เริ่มต้น ============ */
+(async function start() {
+  if (!IN_GAS && !API_URL) {
+    $('#app').innerHTML = `<div class="card login"><div class="logo">⚠️</div><h2>ยังไม่ได้ตั้งค่าการเชื่อมต่อ</h2>
+      <p style="text-align:left">ใส่ลิงก์เว็บแอปของ Apps Script (ลงท้ายด้วย <code>/exec</code>) ที่บรรทัด <code>window.API_URL</code> ในไฟล์ index.html<br><br>
+      หาลิงก์ได้ที่: Apps Script → <b>ทำให้ใช้งานได้</b> → <b>จัดการการทำให้ใช้งานได้</b> → คัดลอก URL เว็บแอป</p></div>`;
+    return;
+  }
+  load(true);
+  try {
+    let p = {};
+    if (IN_GAS) { const loc = await new Promise(r => { try { google.script.url.getLocation(l => r(l)); } catch (e) { r(null); } setTimeout(() => r(null), 3000); }); p = (loc && loc.parameter) || {}; }
+    else { new URLSearchParams(location.search).forEach((v, k) => p[k] = v); APP.pub = location.origin + location.pathname; }
+    if (p.t === '1' && !LS.get('hw_cred')) LS.set('hw_role', 'teacher');
+    const a = p.a;
+    if (a && /^[\w-]{1,40}$/.test(a)) APP.aid = a;
+    const cfg = await Promise.race([run('apiConfig', []), new Promise(r => setTimeout(() => r(null), 8000))]);
+    if (cfg) { Object.assign(APP, cfg); if (APP.pub) APP.url = APP.pub; }
+    else toast('เชื่อมต่อเซิร์ฟเวอร์ช้า กำลังลองต่อ…', true);
+  } catch (e) { console.error(e); toast(errMsg(e), true); }
+  load(false);
+  const c = LS.get('hw_cred');
+  if (c) doLogin(c.role, c.id, c.pin, true, true); else viewLogin();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
