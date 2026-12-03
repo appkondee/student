@@ -86,6 +86,10 @@ textarea{min-height:80px;resize:vertical}
 .gr .gs{width:44px;text-align:right;color:var(--mu)}
 .gg{width:46px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;flex:none}
 .g-hi{background:#dcfce7;color:#166534}.g-md{background:#dbeafe;color:#1e40af}.g-lo{background:#fef3c7;color:#92400e}.g-f{background:#fee2e2;color:#991b1b}.g-na{background:var(--bg);color:var(--mu)}
+.vo{position:sticky;top:56px;z-index:19;background:#fef3c7;color:#92400e;font-size:14px;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.vo button{border:1px solid #f59e0b;background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;color:#92400e}
+.admlink{display:block;margin-top:18px;font-size:13px;color:var(--mu)}
+.adm{background:#fff7ed;border-color:#fed7aa}
 .empty{text-align:center;color:var(--mu);padding:36px 10px}
 .empty div{font-size:44px}
 .prog{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:8px 0 4px}
@@ -189,8 +193,10 @@ details[open] summary::before{content:'▾ '}
 <div id="toast"></div>
 <div id="loading"><div class="spin"></div></div>
 <script>
-/* ===== ตั้งค่า: ลิงก์เว็บแอป Apps Script ของระบบการบ้าน (ลงท้ายด้วย /exec) ===== */
-window.API_URL = 'https://script.google.com/macros/s/AKfycbxNP4svHOJ3aL95-F3kpdNLp1PnDeJduhon9ncAnaAHC_YgoYzxO_2EwWbuusghyZ3Jsg/exec';
+/* ===== ตั้งค่า ===== */
+window.API_URL = 'https://script.google.com/macros/s/AKfycbxNP4svHOJ3aL95-F3kpdNLp1PnDeJduhon9ncAnaAHC_YgoYzxO_2EwWbuusghyZ3Jsg/exec';      // ลิงก์เว็บแอป Apps Script ของระบบการบ้าน (ลงท้ายด้วย /exec)
+window.APP_MODE = 'student';    // student = แอพนักเรียน, teacher = แอพครู
+window.STUDENT_URL = 'https://appkondee.github.io/student/'; // ลิงก์แอพนักเรียน (ใช้ตอนครูส่งลิงก์การบ้านเข้า LINE)
 </script>
 <script>var APP = { url: '', aid: '', school: '' };
 window.onerror = function (m, src, line) {
@@ -211,6 +217,8 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
+const MODE = window.APP_MODE || 'both'; // 'student' = แอพนักเรียน, 'teacher' = แอพครู, 'both' = หน้าเว็บ Apps Script
+const CRED = MODE === 'both' ? 'hw_cred' : 'hw_cred_' + MODE;
 const CH = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ'];
 const KEYS = ['−', '/', '.', '^', '√', 'π', '(', ')', '°', ','];
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -304,6 +312,10 @@ async function uploadFile(file) { const d = await compress(file); return await c
 /* หน้าต่าง */
 function topbar(title, back) {
   $('#top').innerHTML = `<header>${back ? '<button class="ib" id="hb" aria-label="ย้อนกลับ">‹</button>' : ''}<div class="tt">${esc(title)}</div>${S.user ? '<button class="ib sm" id="ho">ออกจากระบบ</button>' : ''}</header>`;
+  if (S.user && S.user.viewOnly) {
+    $('#top').insertAdjacentHTML('beforeend', `<div class="vo">👁 กำลังดูแบบ <b>${esc(S.user.name)}</b> (${esc(S.user.cls)}) — อ่านอย่างเดียว <button id="vo-sw">เปลี่ยนคน</button></div>`);
+    $('#vo-sw').onclick = () => go(adminPick);
+  }
   if (back) $('#hb').onclick = () => go(back);
   if (S.user) $('#ho').onclick = async () => { if (await ask('ออกจากระบบใช่ไหม?', 'ออกจากระบบ')) logout(); };
   const app = $('#app'); app.onclick = app.onchange = app.oninput = null;
@@ -324,26 +336,80 @@ function shareLine(text) { window.open('https://line.me/R/share?text=' + encodeU
 
 /* ============ เข้าสู่ระบบ ============ */
 function viewLogin() {
-  S.user = null; S.token = null;
-  topbar(APP.school || 'ห้วยสะแก ออนไลน์');
-  let role = LS.get('hw_role') || 'student';
+  S.user = null; S.token = null; S.adminToken = null; S.admin = null;
+  topbar(APP.school || 'ห้วยสะแก ออนไลน์', MODE === 'teacher' ? () => { location.href = '../'; } : null);
+  let role = MODE === 'student' ? 'student' : MODE === 'teacher' ? 'teacher' : (LS.get('hw_role') || 'student');
+  if (S.adminLogin) role = 'admin';
   const draw = () => {
+    const title = role === 'admin' ? 'ผู้ดูแลระบบ' : MODE === 'teacher' ? 'การบ้านออนไลน์ — ครู' : 'ห้วยสะแก ออนไลน์';
     $('#app').innerHTML = `<div class="card login">
-      <div class="logo">🏫</div><h1>ห้วยสะแก ออนไลน์</h1><div class="mut">${esc(APP.school)}</div>
-      <div class="seg"><button data-r="student" class="${role === 'student' ? 'on' : ''}">🎒 นักเรียน</button><button data-r="teacher" class="${role === 'teacher' ? 'on' : ''}">👩‍🏫 ครู</button></div>
+      <div class="logo">${role === 'admin' ? '🛡️' : MODE === 'teacher' ? '👩‍🏫' : '🏫'}</div><h1>${title}</h1><div class="mut">${esc(APP.school)}</div>
+      ${MODE === 'both' && role !== 'admin' ? `<div class="seg"><button data-r="student" class="${role === 'student' ? 'on' : ''}">🎒 นักเรียน</button><button data-r="teacher" class="${role === 'teacher' ? 'on' : ''}">👩‍🏫 ครู</button></div>` : '<div style="height:10px"></div>'}
       ${role === 'student'
         ? `<label for="lid">รหัสนักเรียน</label><input id="lid" inputmode="numeric" autocomplete="username">
            <label for="lpw">รหัสผ่าน</label><input id="lpw" type="password" inputmode="numeric" autocomplete="current-password">
            <p class="hint">ครั้งแรกใช้รหัสผ่าน = เลข 4 ตัวท้ายของรหัสนักเรียน</p>`
+        : role === 'admin'
+        ? `<label for="lpw">PIN ผู้ดูแลระบบ</label><input id="lpw" type="password" inputmode="numeric" autocomplete="off">
+           <p class="hint">ใช้ PIN ครูที่มีสิทธิ์ admin ในไฟล์ข้อมูลกลาง — เข้าดูหน้าจอแบบนักเรียน (อ่านอย่างเดียว)</p>`
         : `<label for="lpw">PIN ครู</label><input id="lpw" type="password" inputmode="numeric" autocomplete="current-password">`}
-      <label class="chk"><input type="checkbox" id="lrem" checked> จำการเข้าสู่ระบบในเครื่องนี้</label>
-      <button class="btn pri big" id="lgo">เข้าสู่ระบบ</button></div>`;
+      ${role === 'admin' ? '' : '<label class="chk"><input type="checkbox" id="lrem" checked> จำการเข้าสู่ระบบในเครื่องนี้</label>'}
+      <button class="btn pri big" id="lgo">เข้าสู่ระบบ</button>
+      ${role === 'admin' ? '<a href="#" class="admlink" id="adm-back">‹ กลับไปหน้าเข้าสู่ระบบนักเรียน</a>' : MODE === 'student' ? '<a href="#" class="admlink" id="adm">ผู้ดูแลระบบ</a>' : ''}</div>`;
     document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { role = b.dataset.r; LS.set('hw_role', role); draw(); });
-    const submit = () => doLogin(role, role === 'student' ? $('#lid').value : '', $('#lpw').value, $('#lrem').checked);
+    if ($('#adm')) $('#adm').onclick = e => { e.preventDefault(); S.adminLogin = true; role = 'admin'; draw(); };
+    if ($('#adm-back')) $('#adm-back').onclick = e => { e.preventDefault(); S.adminLogin = false; role = MODE === 'both' ? 'student' : MODE; draw(); };
+    const submit = () => role === 'admin' ? doAdminLogin($('#lpw').value) : doLogin(role, role === 'student' ? $('#lid').value : '', $('#lpw').value, $('#lrem').checked);
     $('#lgo').onclick = submit;
     document.querySelectorAll('.login input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') submit(); });
   };
   draw();
+}
+async function doAdminLogin(pin) {
+  pin = thaiDigits(pin).trim();
+  if (!pin) return toast('กรุณาใส่ PIN', true);
+  load(true);
+  try {
+    const r = await run('apiLogin', ['teacher', '', pin]);
+    load(false);
+    if (!r.user.admin) return toast('บัญชีนี้ไม่มีสิทธิ์ผู้ดูแลระบบ', true);
+    S.adminToken = r.token; S.admin = r.user; S.adminLogin = false;
+    await go(adminPick);
+  } catch (e) { load(false); toast(errMsg(e), true); }
+}
+/** ผู้ดูแลระบบเลือกนักเรียนเพื่อ "ดูแบบนักเรียน" */
+async function adminPick(cls) {
+  S.token = S.adminToken; S.user = S.admin;
+  if (!S.adminList) S.adminList = await call('apiAdminStudents');
+  const all = S.adminList, classes = [...new Set(all.map(x => x.cls))];
+  cls = cls || S.adminCls || classes.find(c => /^ม\./.test(c)) || classes[0];
+  S.adminCls = cls;
+  topbar('🛡️ ดูแบบนักเรียน');
+  $('#app').innerHTML = `<div class="card sm adm">สวัสดี <b>${esc(S.admin.name)}</b> — เลือกนักเรียนเพื่อดูหน้าจอที่นักเรียนคนนั้นเห็น (การบ้าน ผลการเรียน ตารางเรียน) แบบ<b>อ่านอย่างเดียว</b></div>
+    <div class="filters">${classes.map(c => `<button data-c="${esc(c)}" class="${c === cls ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+    <div class="card" style="padding:6px 12px">${all.filter(x => x.cls === cls).map(x => `<div class="srow" data-sid="${esc(x.id)}"><span class="no">${esc(x.no)}</span><div class="nm">${esc(x.name)}<div class="sm mut">${esc(x.id)}</div></div><span class="acc">ดู ›</span></div>`).join('') || empty('📭', 'ไม่มีนักเรียน')}</div>`;
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => go(() => adminPick(b.dataset.c)));
+  document.querySelectorAll('.srow').forEach(r => r.onclick = () => go(async () => {
+    const v = await call('apiAdminViewAs', r.dataset.sid);
+    S.token = v.token; S.user = v.user; S.tab = 'todo';
+    await sPortal();
+  }));
+}
+/** ผู้ดูแลระบบ: รีเซ็ตรหัสผ่านนักเรียน */
+async function adminPwDlg(cls) {
+  S.adminList = await call('apiAdminStudents');
+  const all = S.adminList, classes = [...new Set(all.map(x => x.cls))];
+  cls = cls || S.pwCls || classes.find(c => /^ม\./.test(c)) || classes[0]; S.pwCls = cls;
+  modal(`<div class="mhead"><div class="t">🔑 รีเซ็ตรหัสผ่านนักเรียน</div><button class="btn ghost" id="rx">ปิด</button></div>
+    <div class="card sm">รีเซ็ตแล้ว รหัสผ่านจะกลับเป็นค่าเริ่มต้น (เลข 4 ตัวท้ายของรหัสนักเรียน) ให้นักเรียนเข้าแล้วตั้งรหัสใหม่</div>
+    <div class="filters">${classes.map(c => `<button data-c="${esc(c)}" class="${c === cls ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+    <div class="card" style="padding:6px 12px">${all.filter(x => x.cls === cls).map(x => `<div class="srow"><span class="no">${esc(x.no)}</span><div class="nm">${esc(x.name)}<div class="sm mut">${x.custom ? 'ตั้งรหัสผ่านเองแล้ว' : 'ใช้รหัสเริ่มต้น'}</div></div>${x.custom ? `<button class="mini" data-sid="${esc(x.id)}" data-nm="${esc(x.name)}">รีเซ็ต</button>` : ''}</div>`).join('')}</div>`);
+  $('#rx').onclick = closeModal;
+  document.querySelectorAll('#modal .filters button').forEach(b => b.onclick = () => go(() => adminPwDlg(b.dataset.c)));
+  document.querySelectorAll('#modal button[data-sid]').forEach(b => b.onclick = () => go(async () => {
+    if (!await ask(`รีเซ็ตรหัสผ่านของ ${b.dataset.nm} กลับเป็นค่าเริ่มต้น?`, 'รีเซ็ต', true)) return;
+    await call('apiAdminResetPw', b.dataset.sid); toast('รีเซ็ตแล้ว ✓'); await adminPwDlg(cls);
+  }));
 }
 async function doLogin(role, id, pin, rem, silent) {
   id = thaiDigits(id).trim(); pin = thaiDigits(pin).trim();
@@ -352,20 +418,20 @@ async function doLogin(role, id, pin, rem, silent) {
   try {
     const r = await run('apiLogin', [role, id, pin]);
     S.token = r.token; S.user = r.user; LS.set('hw_role', role);
-    if (rem) LS.set('hw_cred', { role, id, pin }); else LS.del('hw_cred');
+    if (rem) LS.set(CRED, { role, id, pin }); else LS.del(CRED);
     load(false);
     await go(home);
   } catch (e) {
     load(false);
-    if (silent) { LS.del('hw_cred'); viewLogin(); }
+    if (silent) { LS.del(CRED); viewLogin(); }
     toast(errMsg(e), true);
   }
 }
 async function relogin() {
-  const c = LS.get('hw_cred'); if (!c) return false;
+  const c = LS.get(CRED); if (!c) return false;
   try { const r = await run('apiLogin', [c.role, c.id, c.pin]); S.token = r.token; S.user = r.user; return true; } catch (e) { return false; }
 }
-function logout() { LS.del('hw_cred'); closeModal(); viewLogin(); }
+function logout() { LS.del(CRED); closeModal(); S.adminList = null; viewLogin(); }
 function home() { return S.user.role === 'teacher' ? tHome() : (APP.aid && !S.deep ? sHome() : sPortal()); }
 
 /* ============ นักเรียน ============ */
@@ -387,6 +453,7 @@ async function sHome(tab) {
   $('#rf').onclick = () => go(() => sHome());
 }
 function pwDlg() {
+  if (S.user && S.user.viewOnly) return toast('โหมดดูแบบนักเรียน: เปลี่ยนรหัสผ่านแทนไม่ได้', true);
   modal(`<div class="mhead"><div class="t">🔑 เปลี่ยนรหัสผ่าน</div><button class="btn ghost" id="px">ปิด</button></div>
     <div class="card"><label style="margin-top:0">รหัสผ่านเดิม</label><input id="po" type="password" inputmode="numeric">
     <label>รหัสผ่านใหม่ (ตัวเลข 4–8 หลัก)</label><input id="pn" type="password" inputmode="numeric">
@@ -399,7 +466,7 @@ function pwDlg() {
     if (n !== thaiDigits($('#pn2').value).trim()) throw new Error('รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน');
     if (!/^\d{4,8}$/.test(n)) throw new Error('รหัสผ่านใหม่ต้องเป็นตัวเลข 4–8 หลัก');
     await call('apiChangePassword', o, n);
-    const c = LS.get('hw_cred'); if (c && c.role === 'student') { c.pin = n; LS.set('hw_cred', c); }
+    const c = LS.get(CRED); if (c && c.role === 'student') { c.pin = n; LS.set(CRED, c); }
     S.user.defaultPw = false;
     closeModal(); toast('เปลี่ยนรหัสผ่านแล้ว ✓'); await (S.afterPw ? S.afterPw() : sPortal()); S.afterPw = null;
   });
@@ -564,6 +631,10 @@ function sDo(d) {
   };
   function drawThumbs(i) { $('#th' + i).innerHTML = ans[i].imgs.map((id, j) => `<div class="th">${imgTag(id, '')}<button data-i="${i}" data-j="${j}" aria-label="ลบรูป">✕</button></div>`).join(''); }
   qs.forEach((q, i) => { if (q.type === 'work') drawThumbs(i); });
+  if (S.user.viewOnly) {
+    document.querySelectorAll('#app .up').forEach(x => x.remove());
+    const b = $('#subm'); b.disabled = true; b.textContent = '👁 ดูอย่างเดียว';
+  }
   $('#subm').onclick = () => go(async () => {
     if (uploading) return toast('รอให้อัปโหลดรูปเสร็จก่อนนะ', true);
     const miss = qs.map((q, i) => answered(q, ans[i]) ? 0 : i + 1).filter(Boolean);
@@ -620,15 +691,23 @@ async function tHome() {
   const d = await call('apiTeacherHome');
   S.classes = d.classes;
   if (APP.aid && !S.deep) { S.deep = 1; if (d.list.some(x => x.id === APP.aid)) return tSubs(APP.aid); }
-  topbar('การบ้านที่สั่ง');
+  topbar(d.user.admin ? 'การบ้านทั้งหมด (ผู้ดูแล)' : 'การบ้านที่สั่ง', MODE === 'teacher' ? () => { location.href = '../'; } : null);
   const f = S.tcls || '';
   const list = d.list.filter(x => !f || x.classes.indexOf(f) >= 0);
   $('#app').innerHTML = `
     <div class="card hello"><div class="av">👩‍🏫</div><div style="flex:1"><b>${esc(d.user.name)}</b><div class="mut sm">${esc(d.user.subject || '')}</div></div></div>
+    ${d.user.admin ? `<div class="card adm"><b>🛡️ เครื่องมือผู้ดูแลระบบ</b><div class="sm mut">เห็นการบ้านของครูทุกคน</div><div class="btnrow" style="margin:10px 0 0"><button class="btn" id="a-view">👁 ดูแบบนักเรียน</button><button class="btn" id="a-pw">🔑 รีเซ็ตรหัสผ่านนักเรียน</button></div></div>` : ''}
     <button class="btn pri big" id="new" style="margin:0 0 12px">＋ สั่งการบ้านใหม่</button>
     <div class="filters"><button data-c="" class="${!f ? 'on' : ''}">ทุกชั้น</button>${d.classes.map(c => `<button data-c="${esc(c)}" class="${f === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
     ${list.map(tCard).join('') || empty('📝', 'ยังไม่มีการบ้าน กด “สั่งการบ้านใหม่” เพื่อเริ่ม')}`;
   $('#new').onclick = () => go(() => tEdit());
+  if (d.user.admin) {
+    $('#a-pw').onclick = () => go(() => adminPwDlg());
+    $('#a-view').onclick = () => {
+      if (MODE === 'teacher') window.open((window.STUDENT_URL || '../student/') + '?admin=1', '_blank');
+      else go(async () => { S.adminToken = S.token; S.admin = S.user; S.adminList = null; await adminPick(); });
+    };
+  }
   document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { S.tcls = b.dataset.c; go(tHome); });
   document.querySelectorAll('.item').forEach(c => c.onclick = e => {
     const id = c.dataset.id, act = e.target.dataset && e.target.dataset.act;
@@ -645,7 +724,7 @@ function tCard(x) {
   const pct = x.total ? Math.round(x.sent / x.total * 100) : 0, d = pd(x.due);
   return `<div class="card item" data-id="${esc(x.id)}">
     <div class="row"><span class="chip">${esc(x.classes.join(', '))}</span><span>${x.status === 'ฉบับร่าง' ? badge('ฉบับร่าง') : ''} ${x.pending ? `<span class="badge b-b">รอตรวจ ${x.pending}</span>` : ''}</span></div>
-    <div class="ttl">${esc(x.title)}</div>
+    <div class="ttl">${esc(x.title)}</div>${x.mine === false ? `<div class="sm mut">👩‍🏫 ${esc(x.tname)}</div>` : ''}
     <div class="sm mut">📅 ${fdt(x.due)} ${d && d < new Date() ? '<span class="red">· ครบกำหนดแล้ว</span>' : ''}</div>
     <div class="prog"><div style="width:${pct}%"></div></div>
     <div class="row sm"><span>ส่งแล้ว <b>${x.sent}</b>/${x.total} คน</span>
@@ -875,7 +954,7 @@ async function tSubs(aid, filter, justPub) {
     if (x.score === null) return toast(x.name + ' ยังไม่ส่ง');
     go(() => tDetail(aid, x.sid));
   });
-  const link = APP.pub ? APP.pub + '?a=' + encodeURIComponent(d.a.id) : d.link;
+  const base = window.STUDENT_URL || APP.pub, link = base ? base + '?a=' + encodeURIComponent(d.a.id) : d.link;
   const head = `📐 การบ้าน: ${d.a.title}\nชั้น ${d.a.classes.join(', ')}\n⏰ ส่งภายใน ${fdt(d.a.due)}`;
   $('#shl').onclick = () => shareLine(`${head}\n\nเข้าทำการบ้านได้ที่ 👇\n${link}`);
   $('#shr').onclick = () => {
@@ -951,7 +1030,8 @@ async function tDetail(aid, sid) {
     let p = {};
     if (IN_GAS) { const loc = await new Promise(r => { try { google.script.url.getLocation(l => r(l)); } catch (e) { r(null); } setTimeout(() => r(null), 3000); }); p = (loc && loc.parameter) || {}; }
     else { new URLSearchParams(location.search).forEach((v, k) => p[k] = v); APP.pub = location.origin + location.pathname; }
-    if (p.t === '1' && !LS.get('hw_cred')) LS.set('hw_role', 'teacher');
+    if (p.t === '1' && !LS.get(CRED)) LS.set('hw_role', 'teacher');
+    if (p.admin === '1' && MODE !== 'teacher') S.adminLogin = true;
     const a = p.a;
     if (a && /^[\w-]{1,40}$/.test(a)) APP.aid = a;
     const cfg = await Promise.race([run('apiConfig', []), new Promise(r => setTimeout(() => r(null), 8000))]);
@@ -959,8 +1039,8 @@ async function tDetail(aid, sid) {
     else toast('เชื่อมต่อเซิร์ฟเวอร์ช้า กำลังลองต่อ…', true);
   } catch (e) { console.error(e); toast(errMsg(e), true); }
   load(false);
-  const c = LS.get('hw_cred');
-  if (c) doLogin(c.role, c.id, c.pin, true, true); else viewLogin();
+  const c = LS.get(CRED);
+  if (c && !S.adminLogin && (MODE === 'both' || c.role === MODE)) doLogin(c.role, c.id, c.pin, true, true); else viewLogin();
 })();
 </script>
 <script>
