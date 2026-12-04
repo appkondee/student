@@ -347,9 +347,8 @@ function viewLogin() {
       <div class="logo">${role === 'admin' ? '🛡️' : MODE === 'teacher' ? '👩‍🏫' : '🏫'}</div><h1>${title}</h1><div class="mut">${esc(APP.school)}</div>
       ${MODE === 'both' && role !== 'admin' ? `<div class="seg"><button data-r="student" class="${role === 'student' ? 'on' : ''}">🎒 นักเรียน</button><button data-r="teacher" class="${role === 'teacher' ? 'on' : ''}">👩‍🏫 ครู</button></div>` : '<div style="height:10px"></div>'}
       ${role === 'student'
-        ? `<label for="lid">รหัสนักเรียน</label><input id="lid" inputmode="numeric" autocomplete="username">
-           <label for="lpw">รหัสผ่าน</label><input id="lpw" type="password" inputmode="numeric" autocomplete="current-password">
-           <p class="hint">ครั้งแรกใช้รหัสผ่าน = เลข 4 ตัวท้ายของรหัสนักเรียน</p>`
+        ? `<label for="lid">PIN (เลขประจำตัวนักเรียน)</label><input id="lid" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="font-size:28px;text-align:center;letter-spacing:12px">
+           <p class="hint">ใส่เลขประจำตัวนักเรียน 4 หลัก</p>`
         : role === 'admin'
         ? `<label for="lpw">PIN ผู้ดูแลระบบ</label><input id="lpw" type="password" inputmode="numeric" autocomplete="off">
            <p class="hint">ใช้ PIN ครูที่มีสิทธิ์ admin ในไฟล์ข้อมูลกลาง — เข้าดูหน้าจอแบบนักเรียน (อ่านอย่างเดียว)</p>`
@@ -360,7 +359,8 @@ function viewLogin() {
     document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { role = b.dataset.r; LS.set('hw_role', role); draw(); });
     if ($('#adm')) $('#adm').onclick = e => { e.preventDefault(); S.adminLogin = true; role = 'admin'; draw(); };
     if ($('#adm-back')) $('#adm-back').onclick = e => { e.preventDefault(); S.adminLogin = false; role = MODE === 'both' ? 'student' : MODE; draw(); };
-    const submit = () => role === 'admin' ? doAdminLogin($('#lpw').value) : doLogin(role, role === 'student' ? $('#lid').value : '', $('#lpw').value, $('#lrem').checked);
+    const submit = () => role === 'admin' ? doAdminLogin($('#lpw').value) : role === 'student' ? doLogin('student', $('#lid').value, '', $('#lrem').checked) : doLogin(role, '', $('#lpw').value, $('#lrem').checked);
+    if ($('#lid')) $('#lid').oninput = e => { const v = thaiDigits(e.target.value).replace(/\D/g, ''); e.target.value = v; if (v.length === 4) submit(); };
     $('#lgo').onclick = submit;
     document.querySelectorAll('.login input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') submit(); });
   };
@@ -414,7 +414,7 @@ async function adminPwDlg(cls) {
 }
 async function doLogin(role, id, pin, rem, silent) {
   id = thaiDigits(id).trim(); pin = thaiDigits(pin).trim();
-  if (!silent && ((role === 'student' && !id) || !pin)) return toast('กรุณากรอกข้อมูลให้ครบ', true);
+  if (!silent && (role === 'student' ? !id : !pin)) return toast(role === 'student' ? 'กรุณาใส่ PIN' : 'กรุณาใส่ PIN', true);
   load(true);
   try {
     const r = await run('apiLogin', [role, id, pin]);
@@ -503,12 +503,10 @@ async function sPortal() {
   const isSchoolDay = DAYS.indexOf(d.today) >= 0;
   $('#app').innerHTML = `
     <div class="card hello"><div class="av">🎒</div><div style="flex:1;min-width:0"><div class="sm mut">${hi} 👋</div><b>${esc(d.user.name)}</b><div class="mut sm">ชั้น ${esc(d.user.cls)} · เลขที่ ${esc(d.user.no)}</div></div></div>
-    ${d.user.defaultPw ? '<div class="card sm" style="background:#fffbea">🔒 ยังใช้รหัสผ่านเริ่มต้นอยู่ เพื่อนอาจเข้าแทนได้ — <a href="#" id="cpw2"><b>ตั้งรหัสผ่านใหม่</b></a></div>' : ''}
     <div class="tiles">
       <button class="tile t1" id="go-hw">${d.hw.count ? `<span class="bd">${d.hw.count}</span>` : ''}<div class="ic">📝</div><div><b>การบ้าน</b><span>${d.hw.count ? 'ค้าง ' + d.hw.count + ' ชิ้น' : 'ไม่มีงานค้าง 🎉'}</span></div></button>
       <button class="tile t2" id="go-gr"><div class="ic">📊</div><div><b>ผลการเรียน</b><span>คะแนน · เกรด · GPA</span></div></button>
-      <button class="tile t3" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
-      <button class="tile t4" id="go-pw"><div class="ic">🔑</div><div><b>รหัสผ่าน</b><span>เปลี่ยนรหัสผ่าน</span></div></button>
+      <button class="tile t3 wide" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
     </div>
     ${d.hw.next ? `<div class="card item" id="nexthw"><div class="sm mut">⏰ การบ้านที่ใกล้ส่งที่สุด</div><div class="ttl">${esc(d.hw.next.title)}</div><div class="row sm"><span>📅 ${fdt(d.hw.next.due)}</span><span class="acc">${left(d.hw.next.due)}</span></div></div>` : ''}
     <div class="card"><div class="row"><b>📚 วันนี้เรียนอะไร</b><span class="sm mut">วัน${esc(d.today)}</span></div>
@@ -517,8 +515,7 @@ async function sPortal() {
   if ($('#nexthw')) $('#nexthw').onclick = () => go(() => sHome('todo'));
   $('#go-gr').onclick = () => go(sGrades);
   $('#go-tt').onclick = () => go(sTimetable);
-  $('#go-pw').onclick = pwDlg;
-  if ($('#cpw2')) $('#cpw2').onclick = e => { e.preventDefault(); pwDlg(); };
+
 }
 async function sTimetable(day) {
   const d = await call('apiTimetable');
@@ -705,14 +702,13 @@ async function tHome() {
   const mySub = S.mySubjects.map(m => m.name).join(' · ');
   $('#app').innerHTML = `
     <div class="card hello"><div class="av">👩‍🏫</div><div style="flex:1"><b>${esc(d.user.name)}</b><div class="mut sm">${esc(mySub || d.user.subject || '')}</div></div></div>
-    ${d.user.admin ? `<div class="card adm"><b>🛡️ เครื่องมือผู้ดูแลระบบ</b><div class="sm mut">เห็นการบ้านของครูทุกคน</div><div class="btnrow" style="margin:10px 0 0"><button class="btn" id="a-view">👁 ดูแบบนักเรียน</button><button class="btn" id="a-pw">🔑 รีเซ็ตรหัสผ่านนักเรียน</button></div></div>` : ''}
+    ${d.user.admin ? `<div class="card adm"><b>🛡️ เครื่องมือผู้ดูแลระบบ</b><div class="sm mut">เห็นการบ้านของครูทุกคน</div><div style="margin:10px 0 0"><button class="btn full" id="a-view">👁 ดูแบบนักเรียน</button></div></div>` : ''}
     <button class="btn pri big" id="new" style="margin:0 0 12px">＋ สั่งการบ้านใหม่</button>
     ${subjs.length > 1 ? `<div class="filters" id="fsubj"><button data-s="" class="${!fs ? 'on' : ''}">ทุกวิชา</button>${subjs.map(x => `<button data-s="${esc(x)}" class="${fs === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : ''}
     <div class="filters" id="fcls"><button data-c="" class="${!f ? 'on' : ''}">ทุกชั้น</button>${d.classes.map(c => `<button data-c="${esc(c)}" class="${f === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
     ${list.map(tCard).join('') || empty('📝', 'ยังไม่มีการบ้าน กด “สั่งการบ้านใหม่” เพื่อเริ่ม')}`;
   $('#new').onclick = () => go(() => tEdit());
   if (d.user.admin) {
-    $('#a-pw').onclick = () => go(() => adminPwDlg());
     $('#a-view').onclick = () => {
       if (MODE === 'teacher') window.open((window.STUDENT_URL || '../student/') + '?admin=1', '_blank');
       else go(async () => { S.adminToken = S.token; S.admin = S.user; S.adminList = null; await adminPick(); });
