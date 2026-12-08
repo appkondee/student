@@ -182,6 +182,32 @@ details[open] summary::before{content:'▾ '}
 .spin{width:44px;height:44px;border:4px solid var(--p2);border-top-color:var(--p);border-radius:50%;animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (min-width:700px){.addq .btn{font-size:15px}}
+/* เวลาเรียน */
+.t5{background:linear-gradient(135deg,#ec4899,#db2777)}
+.attop{text-align:center}
+.attop .n{font-size:46px;font-weight:700;line-height:1.1}
+.pbar{position:relative;height:12px;background:var(--bg);border-radius:99px;margin:10px 0 4px}
+.pbar>i{display:block;height:100%;border-radius:99px}
+.pbar>u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#1f2333;border-radius:2px}
+.pbar.sm{height:8px;margin:6px 0 2px}
+.ok-c{color:var(--g)} .low-c{color:var(--r)} .ok-b{background:var(--g)} .low-b{background:var(--r)}
+.astat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.astat div{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:8px 2px;text-align:center}
+.astat b{display:block;font-size:24px;line-height:1.2}
+.astat span{font-size:13px;color:var(--mu)}
+.mh{font-weight:700;color:var(--p);margin:14px 4px 6px}
+.mh:first-child{margin-top:2px}
+.dayr{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--bd)}
+.dayr:last-child{border-bottom:0}
+.dd{width:50px;flex:none;text-align:center;background:var(--bg);border-radius:12px;padding:4px 0;line-height:1.2}
+.dd b{display:block;font-size:20px} .dd span{font-size:12px;color:var(--mu)}
+.dayr .dm{flex:1;min-width:0;font-size:14px}
+.pl{display:block} .pl.c-r{color:var(--r)} .pl.c-y{color:#b45309} .pl.c-b{color:var(--b)}
+.subc.low{border-left:5px solid var(--r)}
+.subc .row b{font-size:17px}
+.subc .pc{font-size:22px;font-weight:700}
+.miss{font-size:14px;padding:4px 0}
+
 </style>
 </head>
 <body>
@@ -506,7 +532,8 @@ async function sPortal() {
     <div class="tiles">
       <button class="tile t1" id="go-hw">${d.hw.count ? `<span class="bd">${d.hw.count}</span>` : ''}<div class="ic">📝</div><div><b>การบ้าน</b><span>${d.hw.count ? 'ค้าง ' + d.hw.count + ' ชิ้น' : 'ไม่มีงานค้าง 🎉'}</span></div></button>
       <button class="tile t2" id="go-gr"><div class="ic">📊</div><div><b>ผลการเรียน</b><span>คะแนน · เกรด · GPA</span></div></button>
-      <button class="tile t3 wide" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
+      <button class="tile t3${d.hasAtt === false ? ' wide' : ''}" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
+      ${d.hasAtt === false ? '' : '<button class="tile t5" id="go-att"><div class="ic">🕒</div><div><b>เวลาเรียน</b><span>มา · ขาด · ลา · สาย</span></div></button>'}
     </div>
     ${d.hw.next ? `<div class="card item" id="nexthw"><div class="sm mut">⏰ การบ้านที่ใกล้ส่งที่สุด</div><div class="ttl">${esc(d.hw.next.title)}</div><div class="row sm"><span>📅 ${fdt(d.hw.next.due)}</span><span class="acc">${left(d.hw.next.due)}</span></div></div>` : ''}
     <div class="card"><div class="row"><b>📚 วันนี้เรียนอะไร</b><span class="sm mut">วัน${esc(d.today)}</span></div>
@@ -515,6 +542,7 @@ async function sPortal() {
   if ($('#nexthw')) $('#nexthw').onclick = () => go(() => sHome('todo'));
   $('#go-gr').onclick = () => go(sGrades);
   $('#go-tt').onclick = () => go(sTimetable);
+  if ($('#go-att')) $('#go-att').onclick = () => go(() => sAtt('day'));
 
 }
 async function sTimetable(day) {
@@ -531,6 +559,75 @@ function sTimetableDraw(d, day) {
   const rows = d.rows.filter(r => r.day === day);
   document.querySelectorAll('.filters button').forEach(b => b.classList.toggle('on', b.dataset.d === day));
   document.querySelector('#app .card').innerHTML = rows.length ? perList(rows, day === d.today) : empty('📭', 'ไม่มีคาบเรียนวันนี้');
+}
+/* ============ เวลาเรียน (ข้อมูลของนักเรียนคนที่ล็อกอินเท่านั้น) ============ */
+const AST = {
+  'มา': ['มา', 'b-g', ''], 'สาย': ['มาสาย', 'b-y', 'c-y'], 'ขาด': ['ขาด', 'b-r', 'c-r'],
+  'ลาป่วย': ['ลาป่วย', 'b-b', 'c-b'], 'ลากิจ': ['ลากิจ', 'b-b', 'c-b'], '': ['ไม่ได้เช็คหน้าเสาธง', 'b-n', '']
+};
+const aBadge = st => `<span class="badge ${(AST[st] || AST['']) [1]}">${esc((AST[st] || AST[''])[0])}</span>`;
+const isoD = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+const fDate = s => { const d = isoD(s); return d ? `${TH_D[d.getDay()]} ${d.getDate()} ${TH_M[d.getMonth()]} ${String(d.getFullYear() + 543).slice(2)}` : esc(s); };
+function pBar(pct, pass, small) {
+  const ok = pct == null || pct >= pass;
+  return `<div class="pbar${small ? ' sm' : ''}"><i class="${ok ? 'ok-b' : 'low-b'}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i><u style="left:${pass}%" title="เกณฑ์ ${pass}%"></u></div>`;
+}
+async function sAtt(tab, filter) {
+  if (!S.att || !tab || S.attFor !== S.user.id) { S.att = await call('apiAttendance'); S.attFor = S.user.id; S.attF = ''; }
+  S.attTab = tab = tab || S.attTab || 'day';
+  S.attF = filter !== undefined ? filter : (S.attF || '');
+  const d = S.att, sm = d.sum, ok = sm.pct == null || sm.pct >= d.pass;
+  topbar('🕒 เวลาเรียน', () => { S.att = null; sPortal(); });
+  const leave = sm['ลาป่วย'] + sm['ลากิจ'];
+  $('#app').innerHTML = `
+    <div class="card attop">
+      <div class="sm mut">มาเรียน (นับจากเช็คชื่อหน้าเสาธง)</div>
+      <div class="n ${ok ? 'ok-c' : 'low-c'}">${sm.pct == null ? '-' : sm.pct + '%'}</div>
+      ${pBar(sm.pct, d.pass)}
+      <div class="row sm"><span class="mut">0%</span><span class="mut">เกณฑ์ ${d.pass}%</span><span class="mut">100%</span></div>
+      <div style="margin-top:8px">${sm.n ? (ok ? `<span class="badge b-g">✅ ผ่านเกณฑ์ ${d.pass}%</span>` : `<span class="badge b-r">⚠️ ต่ำกว่าเกณฑ์ ${d.pass}%</span>`) : '<span class="badge b-n">ยังไม่มีการเช็คชื่อ</span>'}</div>
+      <div class="sm mut" style="margin-top:6px">เช็คชื่อแล้ว ${sm.n} วัน ตั้งแต่ ${fDate(d.from)}</div>
+    </div>
+    <div class="astat"><div><b class="grn">${sm['มา']}</b><span>มา</span></div><div><b style="color:#b45309">${sm['สาย']}</b><span>มาสาย</span></div><div><b class="red">${sm['ขาด']}</b><span>ขาด</span></div><div><b style="color:var(--b)">${leave}</b><span>ลา</span></div></div>
+    <div class="tabs"><button data-t="day" class="${tab === 'day' ? 'on' : ''}">📅 รายวัน</button><button data-t="subj" class="${tab === 'subj' ? 'on' : ''}">📚 รายวิชา</button></div>
+    <div id="attb">${tab === 'day' ? attDays(d) : attSubj(d)}</div>
+    <div class="hint" style="text-align:center;margin-top:4px">ร้อยละ = (มา + มาสาย) ÷ จำนวนครั้งที่ครูเช็คชื่อแล้ว<br>ถ้าข้อมูลไม่ถูกต้อง แจ้งครูประจำชั้นหรือครูประจำวิชาได้เลย</div>
+    <button class="btn ghost full" id="rf" style="margin-top:12px">↻ โหลดใหม่</button>`;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(() => sAtt(b.dataset.t)));
+  document.querySelectorAll('#af button').forEach(b => b.onclick = () => go(() => sAtt(S.attTab, b.dataset.f)));
+  $('#rf').onclick = () => go(() => sAtt());
+}
+function attDays(d) {
+  const F = [['', 'ทุกวัน'], ['ขาด', '❌ ขาด'], ['ลา', '🤒 ลา'], ['สาย', '⏰ มาสาย']];
+  const has = (x, f) => [x.h].concat(x.ps.map(p => p.st)).some(st => f === 'ลา' ? /^ลา/.test(st) : st === f);
+  const list = d.days.filter(x => !S.attF || has(x, S.attF));
+  let out = `<div class="filters" id="af">${F.map(f => `<button data-f="${f[0]}" class="${S.attF === f[0] ? 'on' : ''}">${f[1]}</button>`).join('')}</div>`;
+  if (!list.length) return out + `<div class="card">${empty(S.attF ? '🎉' : '📭', S.attF ? 'ไม่มีวันที่' + (S.attF === 'สาย' ? 'มาสาย' : S.attF) + ' เก่งมาก!' : 'ยังไม่มีการเช็คชื่อในภาคเรียนนี้')}</div>`;
+  let mon = '', body = '';
+  list.forEach(x => {
+    const dt = isoD(x.d), m = dt ? TH_M[dt.getMonth()] + ' ' + (dt.getFullYear() + 543) : '';
+    if (m !== mon) { if (body) out += `<div class="card" style="padding:4px 12px">${body}</div>`; body = ''; out += `<div class="mh">${esc(m)}</div>`; mon = m; }
+    const bad = x.ps.filter(p => p.st !== 'มา');
+    const lines = bad.map(p => `<span class="pl ${AST[p.st][2]}">คาบ ${esc(p.p)} ${esc(p.s)} · ${esc(AST[p.st][0])}</span>`).join('');
+    const note = lines || (x.ps.length ? `<span class="pl mut">รายวิชา: มาครบ ${x.ps.length} คาบ</span>` : '');
+    body += `<div class="dayr"><div class="dd"><b>${dt ? dt.getDate() : ''}</b><span>${dt ? TH_D[dt.getDay()] : ''}</span></div>
+      <div class="dm"><span class="mut">หน้าเสาธง</span>${note}</div>${aBadge(x.h)}</div>`;
+  });
+  return out + `<div class="card" style="padding:4px 12px">${body}</div>`;
+}
+function attSubj(d) {
+  if (!d.subjects.length) return `<div class="card">${empty('📭', 'ยังไม่มีการเช็คชื่อรายวิชาในภาคเรียนนี้')}</div>`;
+  const low = d.subjects.filter(s => s.pct != null && s.pct < d.pass);
+  return (low.length ? `<div class="card sm" style="background:#fee2e2;color:#991b1b">⚠️ มี ${low.length} วิชาที่เวลาเรียนต่ำกว่า ${d.pass}% — ถ้าไม่ถึงเกณฑ์ตอนปลายภาคจะไม่มีสิทธิ์สอบ (มส) รีบคุยกับครูประจำวิชานะ</div>` : '') +
+    d.subjects.map(s => {
+      const ok = s.pct == null || s.pct >= d.pass, lv = s['ลาป่วย'] + s['ลากิจ'];
+      return `<div class="card subc ${ok ? '' : 'low'}">
+        <div class="row"><b>${esc(s.name)}</b><span class="pc ${ok ? 'ok-c' : 'low-c'}">${s.pct == null ? '-' : s.pct + '%'}</span></div>
+        ${pBar(s.pct, d.pass, true)}
+        <div class="sm mut">เช็คแล้ว ${s.n} คาบ · <span class="grn">มา ${s['มา']}</span> · สาย ${s['สาย']} · <span class="${s['ขาด'] ? 'red' : ''}">ขาด ${s['ขาด']}</span> · ลา ${lv}</div>
+        ${s.miss.length ? `<details style="margin-top:6px"><summary class="sm">ดูวันที่ไม่ได้มาตามปกติ (${s.miss.length})</summary>${s.miss.map(m => `<div class="miss row"><span>${fDate(m.d)} · คาบ ${esc(m.p)}</span>${aBadge(m.st)}</div>`).join('')}</details>` : ''}
+      </div>`;
+    }).join('');
 }
 function gCls(g) { const n = parseFloat(g); if (g === 'ร' || g === 'มผ' || n === 0) return 'g-f'; if (isNaN(n)) return 'g-na'; return n >= 3 ? 'g-hi' : n >= 2 ? 'g-md' : 'g-lo'; }
 async function sGrades() {
