@@ -14,8 +14,12 @@
 <title>ห้วยสะแก ออนไลน์ — นักเรียน</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<!-- ฟอนต์และ CSS สูตรคณิต โหลดแบบไม่บล็อกหน้า (เน็ตมือถือช้าก็เห็นหน้าทันที) -->
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" media="print" onload="this.media='all'">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
@@ -256,8 +260,13 @@ const API_URL = window.API_URL || '';
 function run(fn, args) {
   if (!IN_GAS) {
     // หน้าเว็บบน GitHub Pages: เรียก Apps Script ผ่าน doPost (text/plain = ไม่ติด CORS)
-    return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) })
-      .catch(() => { throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); })
+    // ตั้งเวลาหมด: เน็ตมือถือหลุด/เซิร์ฟเวอร์คิวยาว จะไม่หมุนค้างไม่รู้จบ (ส่งงาน/อัปโหลดรูปให้เวลานานกว่า)
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const ms = /^api(Submit|Upload)$/.test(fn) ? 90000 : 30000;
+    const tm = ctl && setTimeout(() => ctl.abort(), ms);
+    return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined })
+      .catch(e => { throw new Error(e && e.name === 'AbortError' ? 'เซิร์ฟเวอร์ตอบช้าเกินไป กรุณาลองใหม่อีกครั้ง' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); })
+      .finally(() => tm && clearTimeout(tm))
       .then(r => r.json().catch(() => { throw new Error('เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ตรวจว่า Apps Script ทำให้ใช้งานได้เวอร์ชันล่าสุดแล้ว)'); }))
       .then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
   }
@@ -284,6 +293,41 @@ async function call(fn, ...args) {
     }
   } finally { load(false); }
 }
+/* ===== เปิดเร็ว: จำข้อมูลล่าสุดไว้ในเครื่อง แสดงทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง ===== */
+const SESS = 'hw_sess_' + MODE, CFG = 'hw_cfg', SESS_MS = 5 * 3600e3; // token ฝั่งเซิร์ฟเวอร์อยู่ได้ 6 ชม.
+function saveSess() { if (LS.get(CRED)) LS.set(SESS, { token: S.token, user: S.user, t: Date.now() }); }
+async function callQuiet(fn, ...args) { // เหมือน call แต่ไม่ขึ้นวงหมุนบังหน้าจอ
+  try { return await run(fn, [S.token, ...args]); }
+  catch (e) {
+    if (/SESSION_EXPIRED/.test(errMsg(e)) && await relogin()) return await run(fn, [S.token, ...args]);
+    throw e;
+  }
+}
+const ckey = (fn, args) => 'hc_' + (S.user && S.user.id) + '_' + fn + (args.length ? JSON.stringify(args) : '');
+function clearCache() { try { Object.keys(localStorage).forEach(k => { if (k.indexOf('hc_') === 0) localStorage.removeItem(k); }); } catch (e) {} }
+/** เรียกข้อมูลแบบมีแคช: มีของเก่า → คืนทันที แล้วโหลดใหม่เบื้องหลัง ถ้าข้อมูลเปลี่ยนและยังอยู่หน้าเดิม เรียก redraw() */
+async function cached(fn, redraw, ...args) {
+  if (S.user && S.user.viewOnly) return call(fn, ...args);
+  const k = ckey(fn, args), hit = LS.get(k), nav = S.nav || 0;
+  if (hit && hit.d !== undefined) {
+    if (Date.now() - hit.t > 15000) callQuiet(fn, ...args).then(d => {
+      const fresh = JSON.stringify(d) !== JSON.stringify(hit.d);
+      LS.set(k, { d, t: Date.now() });
+      if (fresh && redraw && S.nav === nav + 1 && !$('#modal').classList.contains('show')) go(redraw);
+    }).catch(() => {});
+    return hit.d;
+  }
+  const d = await call(fn, ...args);
+  LS.set(k, { d, t: Date.now() });
+  return d;
+}
+const isNetErr = e => /เชื่อมต่อเซิร์ฟเวอร์ไม่ได้|ตอบช้าเกินไป|ผิดรูปแบบ/.test(errMsg(e));
+/** เปิดแอปไม่สำเร็จเพราะเน็ต: แสดงปุ่มลองใหม่ แทนหน้าว่าง/หมุนค้าง */
+function bootFail(retry) {
+  if (!$('#top').innerHTML) topbar(APP.school || 'ห้วยสะแก ออนไลน์');
+  $('#app').innerHTML = `<div class="card login"><div class="logo">📶</div><h2>เชื่อมต่อไม่ได้</h2><p class="mut">สัญญาณอินเทอร์เน็ตอาจไม่ดี หรือเซิร์ฟเวอร์กำลังมีคนใช้เยอะ ลองใหม่อีกครั้งนะ</p><button class="btn pri big" id="rtry">↻ ลองใหม่</button></div>`;
+  $('#rtry').onclick = () => { $('#app').innerHTML = ''; retry(); };
+}
 function errMsg(e) { return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, ''); }
 function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 2800); }
 async function go(fn) { try { await fn(); } catch (e) { console.error(e); toast(errMsg(e), true); } }
@@ -308,7 +352,7 @@ function badge(st) { const m = { 'ยังไม่ส่ง': 'b-y', 'เล�
 function empty(icon, msg) { return `<div class="empty"><div>${icon}</div>${esc(msg)}</div>`; }
 
 /* รูปภาพ */
-function thumbUrl(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1600'; }
+function thumbUrl(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000'; }
 function imgTag(id, cls) { return id ? `<img class="${cls || 'qimg'}" src="${thumbUrl(id)}" data-id="${esc(id)}" onerror="imgFallback(this)" onclick="zoom(this)" alt="รูปประกอบ">` : ''; }
 async function imgFallback(el) {
   if (el.dataset.fb) return; el.dataset.fb = 1;
@@ -338,6 +382,7 @@ async function uploadFile(file) { const d = await compress(file); return await c
 
 /* หน้าต่าง */
 function topbar(title, back) {
+  S.nav = (S.nav || 0) + 1;
   $('#top').innerHTML = `<header>${back ? '<button class="ib" id="hb" aria-label="ย้อนกลับ">‹</button>' : ''}<div class="tt">${esc(title)}</div>${S.user ? '<button class="ib sm" id="ho">ออกจากระบบ</button>' : ''}</header>`;
   if (S.user && S.user.viewOnly) {
     $('#top').insertAdjacentHTML('beforeend', `<div class="vo">👁 กำลังดูแบบ <b>${esc(S.user.name)}</b> (${esc(S.user.cls)}) — อ่านอย่างเดียว <button id="vo-sw">เปลี่ยนคน</button></div>`);
@@ -446,25 +491,27 @@ async function doLogin(role, id, pin, rem, silent) {
     const r = await run('apiLogin', [role, id, pin]);
     S.token = r.token; S.user = r.user; LS.set('hw_role', role);
     if (rem) LS.set(CRED, { role, id, pin }); else LS.del(CRED);
+    saveSess();
     load(false);
     await go(home);
   } catch (e) {
     load(false);
+    if (silent && isNetErr(e)) { bootFail(() => doLogin(role, id, pin, rem, true)); return; } // เน็ตหลุด ≠ รหัสผิด: ไม่ลบการจำเข้าสู่ระบบ
     if (silent) { LS.del(CRED); viewLogin(); }
     toast(errMsg(e), true);
   }
 }
 async function relogin() {
   const c = LS.get(CRED); if (!c) return false;
-  try { const r = await run('apiLogin', [c.role, c.id, c.pin]); S.token = r.token; S.user = r.user; return true; } catch (e) { return false; }
+  try { const r = await run('apiLogin', [c.role, c.id, c.pin]); S.token = r.token; S.user = r.user; saveSess(); return true; } catch (e) { return false; }
 }
-function logout() { LS.del(CRED); closeModal(); S.adminList = null; viewLogin(); }
+function logout() { LS.del(CRED); LS.del(SESS); clearCache(); closeModal(); S.adminList = null; viewLogin(); }
 function home() { return S.user.role === 'teacher' ? tHome() : (APP.aid && !S.deep ? sHome() : sPortal()); }
 
 /* ============ นักเรียน ============ */
 async function sHome(tab) {
   if (tab) S.tab = tab; S.tab = S.tab || 'todo';
-  const d = await call('apiStudentHome');
+  const d = APP.aid && !S.deep ? await call('apiStudentHome') : await cached('apiStudentHome', () => sHome());
   if (APP.aid && !S.deep) { S.deep = 1; if (d.list.some(x => x.id === APP.aid)) return sOpen(APP.aid); }
   topbar('📝 การบ้านของฉัน', () => sPortal());
   const isTodo = x => x.status === 'ยังไม่ส่ง' || (x.status === 'เลยกำหนด');
@@ -482,7 +529,7 @@ async function sHome(tab) {
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(() => sHome(b.dataset.t)));
   document.querySelectorAll('#fss button').forEach(b => b.onclick = () => { S.ssubj = b.dataset.s; go(() => sHome()); });
   document.querySelectorAll('.item').forEach(c => c.onclick = () => go(() => sOpen(c.dataset.id)));
-  $('#rf').onclick = () => go(() => sHome());
+  $('#rf').onclick = () => { LS.del(ckey('apiStudentHome', [])); go(() => sHome()); };
 }
 function pwDlg() {
   if (S.user && S.user.viewOnly) return toast('โหมดดูแบบนักเรียน: เปลี่ยนรหัสผ่านแทนไม่ได้', true);
@@ -522,7 +569,7 @@ function perList(rows, isToday) {
   return out;
 }
 async function sPortal() {
-  const d = await call('apiPortal');
+  const d = await cached('apiPortal', sPortal);
   S.user.defaultPw = d.user.defaultPw;
   topbar(APP.school || 'หน้าหลักนักเรียน');
   const h = new Date().getHours(), hi = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
@@ -546,7 +593,7 @@ async function sPortal() {
 
 }
 async function sTimetable(day) {
-  const d = await call('apiTimetable');
+  const d = await cached('apiTimetable', () => sTimetable(day));
   const today = DAYS.indexOf(d.today) >= 0 ? d.today : 'จันทร์';
   day = day || today;
   topbar('📅 ตารางเรียน ' + d.cls, () => sPortal());
@@ -573,7 +620,7 @@ function pBar(pct, pass, small) {
   return `<div class="pbar${small ? ' sm' : ''}"><i class="${ok ? 'ok-b' : 'low-b'}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i><u style="left:${pass}%" title="เกณฑ์ ${pass}%"></u></div>`;
 }
 async function sAtt(tab, filter) {
-  if (!S.att || !tab || S.attFor !== S.user.id) { S.att = await call('apiAttendance'); S.attFor = S.user.id; S.attF = ''; }
+  if (!S.att || !tab || S.attFor !== S.user.id) { S.att = await cached('apiAttendance', () => { S.att = null; return sAtt(S.attTab, S.attF); }); S.attFor = S.user.id; S.attF = ''; }
   S.attTab = tab = tab || S.attTab || 'day';
   S.attF = filter !== undefined ? filter : (S.attF || '');
   const d = S.att, sm = d.sum, ok = sm.pct == null || sm.pct >= d.pass;
@@ -632,7 +679,7 @@ function attSubj(d) {
 function gCls(g) { const n = parseFloat(g); if (g === 'ร' || g === 'มผ' || n === 0) return 'g-f'; if (isNaN(n)) return 'g-na'; return n >= 3 ? 'g-hi' : n >= 2 ? 'g-md' : 'g-lo'; }
 async function sGrades() {
   let d;
-  try { d = await call('apiGrades'); }
+  try { d = await cached('apiGrades', sGrades); }
   catch (e) {
     if (/NEED_PW/.test(errMsg(e))) {
       topbar('📊 ผลการเรียน', () => sPortal());
@@ -742,7 +789,7 @@ function sDo(d) {
     const msg = miss.length ? `ยังไม่ได้ตอบข้อ ${miss.join(', ')}\nต้องการส่งเลยหรือไม่?` : 'ยืนยันส่งการบ้าน?\n(ส่งแล้วแก้ไขไม่ได้)';
     if (!await ask(msg, 'ส่งเลย')) return;
     const r = await call('apiSubmit', a.id, ans);
-    LS.del(key);
+    LS.del(key); clearCache();
     sResult(r, true);
   });
 }
@@ -1145,22 +1192,29 @@ async function tDetail(aid, sid) {
       หาลิงก์ได้ที่: Apps Script → <b>ทำให้ใช้งานได้</b> → <b>จัดการการทำให้ใช้งานได้</b> → คัดลอก URL เว็บแอป</p></div>`;
     return;
   }
-  load(true);
+  let p = {};
   try {
-    let p = {};
     if (IN_GAS) { const loc = await new Promise(r => { try { google.script.url.getLocation(l => r(l)); } catch (e) { r(null); } setTimeout(() => r(null), 3000); }); p = (loc && loc.parameter) || {}; }
     else { new URLSearchParams(location.search).forEach((v, k) => p[k] = v); APP.pub = location.origin + location.pathname; }
-    if (p.t === '1' && !LS.get(CRED)) LS.set('hw_role', 'teacher');
-    if (p.admin === '1' && MODE !== 'teacher') S.adminLogin = true;
-    const a = p.a;
-    if (a && /^[\w-]{1,40}$/.test(a)) APP.aid = a;
-    const cfg = await Promise.race([run('apiConfig', []), new Promise(r => setTimeout(() => r(null), 8000))]);
-    if (cfg) { Object.assign(APP, cfg); if (APP.pub) APP.url = APP.pub; }
-    else toast('เชื่อมต่อเซิร์ฟเวอร์ช้า กำลังลองต่อ…', true);
-  } catch (e) { console.error(e); toast(errMsg(e), true); }
-  load(false);
-  const c = LS.get(CRED);
-  if (c && !S.adminLogin && (MODE === 'both' || c.role === MODE)) doLogin(c.role, c.id, c.pin, true, true); else viewLogin();
+  } catch (e) { console.error(e); }
+  if (p.t === '1' && !LS.get(CRED)) LS.set('hw_role', 'teacher');
+  if (p.admin === '1' && MODE !== 'teacher') S.adminLogin = true;
+  if (p.a && /^[\w-]{1,40}$/.test(p.a)) APP.aid = p.a;
+  // ชื่อโรงเรียน: ใช้ที่จำไว้ก่อน แล้วโหลดใหม่เบื้องหลัง (เดิมรอข้อนี้ได้ถึง 8 วินาทีก่อนเห็นอะไร)
+  const cfg0 = LS.get(CFG); if (cfg0) Object.assign(APP, cfg0);
+  if (APP.pub) APP.url = APP.pub;
+  const cfgP = run('apiConfig', []).then(cfg => {
+    if (!cfg) return; LS.set(CFG, { school: cfg.school, url: cfg.url });
+    Object.assign(APP, cfg); if (APP.pub) APP.url = APP.pub;
+  }).catch(e => console.error(e));
+  const c = LS.get(CRED), ss = LS.get(SESS);
+  if (c && !S.adminLogin && (MODE === 'both' || c.role === MODE)) {
+    if (ss && ss.token && ss.user && Date.now() - ss.t < SESS_MS && String(ss.user.id) && ss.user.role === c.role) {
+      S.token = ss.token; S.user = ss.user;  // เข้าเลย ไม่ต้องรอ login
+      const boot = () => home().catch(e => { console.error(e); if (isNetErr(e)) bootFail(boot); else toast(errMsg(e), true); });
+      boot();
+    } else doLogin(c.role, c.id, c.pin, true, true);
+  } else { if (!cfg0) await Promise.race([cfgP, new Promise(r => setTimeout(r, 2500))]); viewLogin(); }
 })();
 </script>
 <script>

@@ -1,5 +1,5 @@
 // แอพนักเรียน/การบ้าน — เปลี่ยนเลขเวอร์ชันทุกครั้งที่แก้ไฟล์ เพื่อให้มือถือโหลดของใหม่
-const CACHE = 'นักเรียน-v6';
+const CACHE = 'นักเรียน-v7';
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
@@ -17,10 +17,20 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;            // คำขอข้อมูล (POST ไป Apps Script) ไม่ผ่านแคช
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // ไฟล์ของแอพ: ใช้เน็ตก่อน ถ้าไม่มีเน็ตใช้ของที่เก็บไว้
-    e.respondWith(fetch(req).then(r => {
-      const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r;
-    }).catch(() => caches.match(req).then(r => r || caches.match('index.html'))));
+    // ไฟล์ของแอพ: ลองเน็ตก่อน แต่ถ้าเกิน 3 วินาที (เน็ตมือถืออ่อน) ใช้ของที่เก็บไว้ทันที แล้วอัปเดตแคชเบื้องหลัง
+    const net = fetch(req).then(r => {
+      if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    });
+    const fromCache = () => caches.match(req).then(r => r || caches.match('index.html'));
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const finish = r => { if (!done && r) { done = true; resolve(r); } };
+      const t = setTimeout(() => fromCache().then(r => r && finish(r)), 3000);
+      net.then(r => { clearTimeout(t); finish(r); })
+        .catch(() => { clearTimeout(t); fromCache().then(r => finish(r || Response.error())); });
+    }));
+    e.waitUntil(net.catch(() => {}));
   } else if (/(fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net)$/.test(url.hostname)) {
     // ฟอนต์และตัวแสดงสูตรคณิต: เก็บไว้ใช้ซ้ำ
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
