@@ -677,9 +677,11 @@ function attSubj(d) {
     }).join('');
 }
 function gCls(g) { const n = parseFloat(g); if (g === 'ร' || g === 'มผ' || n === 0) return 'g-f'; if (isNaN(n)) return 'g-na'; return n >= 3 ? 'g-hi' : n >= 2 ? 'g-md' : 'g-lo'; }
-async function sGrades() {
+async function sGrades(tab) {
+  S.grTab = tab = tab || S.grTab || 'now';
+  if (tab === 'hist') return sGradeHist();
   let d;
-  try { d = await cached('apiGrades', sGrades); }
+  try { d = await cached('apiGrades', () => sGrades()); }
   catch (e) {
     if (/NEED_PW/.test(errMsg(e))) {
       topbar('📊 ผลการเรียน', () => sPortal());
@@ -689,15 +691,52 @@ async function sGrades() {
     }
     throw e;
   }
-  topbar('📊 ผลการเรียน', () => sPortal());
-  if (!d.found) { $('#app').innerHTML = `<div class="card">${empty('📭', d.msg)}</div>`; return; }
+  topbar('📊 ผลการเรียน', () => { S.grTab = ''; S.grOpen = null; sPortal(); });
+  if (!d.found) { $('#app').innerHTML = grTabs('now') + `<div class="card">${empty('📭', d.msg)}</div>`; grTabsOn(); return; }
   const fails = d.subjects.filter(x => gCls(x.grade) === 'g-f').length;
-  $('#app').innerHTML = `<div class="card sm mut">${esc(d.title)}</div>
+  $('#app').innerHTML = grTabs('now') + `<div class="card sm mut">${esc(d.title)}</div>
     <div class="stats" style="grid-template-columns:repeat(${d.gpaw ? 2 : 1},1fr)">${d.gpa ? `<div class="stat"><b>${esc(d.gpa)}</b><span>เกรดเฉลี่ย</span></div>` : ''}${d.gpaw ? `<div class="stat"><b>${esc(d.gpaw)}</b><span>เกรดเฉลี่ย (ถ่วงหน่วยกิต)</span></div>` : ''}</div>
     ${fails ? `<div class="card sm" style="background:#fee2e2;color:#991b1b">⚠️ มี ${fails} วิชาที่ยังไม่ผ่าน (ร / 0) — ติดต่อครูประจำวิชาเพื่อแก้ไข</div>` : ''}
     <div class="card"><div class="gr" style="border-bottom:2px solid var(--bd)"><span class="gn sm mut">รายวิชา</span><span class="gs sm">คะแนน</span><span class="sm mut" style="width:46px;text-align:center">เกรด</span></div>
     ${d.subjects.map(x => `<div class="gr"><div class="gn"><b>${esc(x.name)}</b><div class="sm mut">${esc(x.code)}</div></div><span class="gs">${esc(x.score || '-')}</span><span class="gg ${gCls(x.grade)}">${esc(x.grade || '-')}</span></div>`).join('')}</div>
     <div class="hint" style="text-align:center">ข้อมูลจากครูประจำวิชา หากมีข้อสงสัยสอบถามครูได้</div>`;
+  grTabsOn();
+}
+const grTabs = t => `<div class="tabs"><button data-g="now" class="${t === 'now' ? 'on' : ''}">📘 ภาคเรียนนี้</button><button data-g="hist" class="${t === 'hist' ? 'on' : ''}">📚 ผลการเรียนสะสม</button></div>`;
+function grTabsOn() { document.querySelectorAll('.tabs button[data-g]').forEach(b => b.onclick = () => go(() => sGrades(b.dataset.g))); }
+/* ผลการเรียนภาคที่ผ่านมา (แท็บ "ผลการเรียนสะสม" ในชีตระบบการบ้าน) — เห็นเฉพาะของตัวเอง */
+async function sGradeHist() {
+  let d;
+  try { d = await cached('apiGradeHistory', () => sGrades('hist')); }
+  catch (e) {
+    if (!/ไม่รู้จักคำสั่ง/.test(errMsg(e))) throw e;
+    d = { found: false, soon: true };
+  }
+  topbar('📊 ผลการเรียน', () => { S.grTab = ''; S.grOpen = null; sPortal(); });
+  if (!d.found) {
+    $('#app').innerHTML = grTabs('hist') + `<div class="card">${empty('📭', d.soon ? 'เมนูนี้กำลังจะเปิดใช้เร็ว ๆ นี้' : 'ยังไม่มีผลการเรียนภาคก่อน ๆ ของเธอในระบบ')}</div>`;
+    grTabsOn(); return;
+  }
+  const fails = d.terms.reduce((n, t) => n + t.subjects.filter(x => gCls(x.grade) === 'g-f').length, 0);
+  const open = S.grOpen || (S.grOpen = {});
+  $('#app').innerHTML = grTabs('hist') + `
+    <div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><b>${esc(d.gpax || '-')}</b><span>เกรดเฉลี่ยสะสม</span></div><div class="stat"><b>${fmtN(d.credits)}</b><span>หน่วยกิตที่เรียน</span></div></div>
+    <div class="hint" style="text-align:center;margin:-4px 0 10px">คิดจาก ${d.terms.length} ภาคเรียนที่ผ่านมา (ยังไม่รวมภาคเรียนนี้)</div>
+    ${fails ? `<div class="card sm" style="background:#fee2e2;color:#991b1b">⚠️ มี ${fails} วิชาที่ยังไม่ผ่าน (ร / มส / 0) — ติดต่อครูประจำวิชาเพื่อแก้ไข</div>` : ''}
+    ${d.terms.map((t, i) => {
+      const k = t.year + '/' + t.term, on = open[k] !== undefined ? open[k] : i === d.terms.length - 1;
+      const sub = t.subjects.filter(x => x.credit !== ''), act = t.subjects.filter(x => x.credit === '');
+      return `<div class="card"><div class="row" data-k="${esc(k)}" style="cursor:pointer"><div><b>${esc(t.cls)} ภาคเรียนที่ ${esc(t.term)}/${esc(t.year)}</b><div class="sm mut">${sub.length} วิชา · ${fmtN(t.credits)} หน่วยกิต</div></div><div style="text-align:right"><b style="font-size:20px;color:var(--p)">${esc(t.gpa || '-')}</b><div class="sm mut">GPA ${on ? '▲' : '▼'}</div></div></div>
+      ${on ? `<div style="margin-top:8px;border-top:2px solid var(--bd)"><div class="gr"><span class="gn sm mut">รายวิชา</span><span class="gs sm">หน่วยกิต</span><span class="sm mut" style="width:46px;text-align:center">เกรด</span></div>
+        ${sub.map(x => `<div class="gr"><div class="gn"><b>${esc(x.name)}</b><div class="sm mut">${esc(x.code)}</div></div><span class="gs">${fmtN(x.credit)}</span><span class="gg ${gCls(x.grade)}">${esc(x.grade)}</span></div>`).join('')}
+        ${act.map(x => `<div class="gr"><div class="gn"><b>${esc(x.name)}</b><div class="sm mut">${esc(x.code)} · กิจกรรมพัฒนาผู้เรียน</div></div><span class="gs"></span><span class="gg ${x.grade === 'ผ' ? 'g-hi' : 'g-f'}">${esc(x.grade)}</span></div>`).join('')}</div>` : ''}</div>`;
+    }).join('')}
+    <div class="hint" style="text-align:center">เกรดเฉลี่ย = Σ(หน่วยกิต × เกรด) ÷ หน่วยกิตทั้งหมด ไม่ปัดเศษ<br>ถ้าข้อมูลไม่ถูกต้อง แจ้งครูประจำชั้นได้เลย</div>`;
+  grTabsOn();
+  document.querySelectorAll('[data-k]').forEach(el => el.onclick = () => {
+    const k = el.dataset.k, i = d.terms.findIndex(t => t.year + '/' + t.term === k);
+    open[k] = !(open[k] !== undefined ? open[k] : i === d.terms.length - 1); go(sGradeHist);
+  });
 }
 function sCard(x) {
   const d = pd(x.due), urgent = x.status === 'ยังไม่ส่ง' && d && d - new Date() < 864e5;
