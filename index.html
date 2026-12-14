@@ -188,6 +188,10 @@ details[open] summary::before{content:'▾ '}
 @media (min-width:700px){.addq .btn{font-size:15px}}
 /* เวลาเรียน */
 .t5{background:linear-gradient(135deg,#ec4899,#db2777)}
+.t6{background:linear-gradient(135deg,#14b8a6,#0d9488)}
+.lvt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lvt label{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--bd);border-radius:12px;padding:12px;cursor:pointer;font-size:16px}.lvt label.on{border-color:var(--p);background:var(--p2);color:var(--p)}.lvt input{display:none}
+.lvc .row b{font-size:16px}.lvc .rs{margin:6px 0 2px;color:#334155}
+input[type=date]{width:100%;border:1.5px solid var(--bd);border-radius:12px;padding:11px 12px;background:#fff;min-height:46px}
 .attop{text-align:center}
 .attop .n{font-size:46px;font-weight:700;line-height:1.1}
 .pbar{position:relative;height:12px;background:var(--bg);border-radius:99px;margin:10px 0 4px}
@@ -581,6 +585,7 @@ async function sPortal() {
       <button class="tile t2" id="go-gr"><div class="ic">📊</div><div><b>ผลการเรียน</b><span>คะแนน · เกรด · GPA</span></div></button>
       <button class="tile t3${d.hasAtt === false ? ' wide' : ''}" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
       ${d.hasAtt === false ? '' : '<button class="tile t5" id="go-att"><div class="ic">🕒</div><div><b>เวลาเรียน</b><span>มา · ขาด · ลา · สาย</span></div></button>'}
+      ${d.hasLeave ? '<button class="tile t6 wide" id="go-lv"><div class="ic">✉️</div><div><b>ส่งใบลา</b><span>ลาป่วย · ลากิจ (ผู้ปกครองส่งแทนได้)</span></div></button>' : ''}
     </div>
     ${d.hw.next ? `<div class="card item" id="nexthw"><div class="sm mut">⏰ การบ้านที่ใกล้ส่งที่สุด</div><div class="ttl">${esc(d.hw.next.title)}</div><div class="row sm"><span>📅 ${fdt(d.hw.next.due)}</span><span class="acc">${left(d.hw.next.due)}</span></div></div>` : ''}
     <div class="card"><div class="row"><b>📚 วันนี้เรียนอะไร</b><span class="sm mut">วัน${esc(d.today)}</span></div>
@@ -590,6 +595,7 @@ async function sPortal() {
   $('#go-gr').onclick = () => go(sGrades);
   $('#go-tt').onclick = () => go(sTimetable);
   if ($('#go-att')) $('#go-att').onclick = () => go(() => sAtt('day'));
+  if ($('#go-lv')) $('#go-lv').onclick = () => go(sLeave);
 
 }
 async function sTimetable(day) {
@@ -675,6 +681,65 @@ function attSubj(d) {
         ${s.miss.length ? `<details style="margin-top:6px"><summary class="sm">ดูวันที่ไม่ได้มาตามปกติ (${s.miss.length})</summary>${s.miss.map(m => `<div class="miss row"><span>${fDate(m.d)} · คาบ ${esc(m.p)}</span>${aBadge(m.st)}</div>`).join('')}</details>` : ''}
       </div>`;
     }).join('');
+}
+/* ============ ใบลา: ส่งจากแอป → ระบบเช็คชื่อใส่ "ลา" ให้เองตอนครูเปิดเช็คชื่อ ============ */
+const LV_TONE = { ok: 'b-g', bad: 'b-r', wait: 'b-y' };
+function fRange(s, e) { return s === e ? fDate(s) : fDate(s) + ' – ' + fDate(e); }
+function isoOf(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+async function sLeave() {
+  const d = await cached('apiLeaveList', sLeave);
+  topbar('✉️ ใบลา', () => sPortal());
+  $('#app').innerHTML = `
+    <button class="btn pri big" id="lvnew" style="margin:0 0 12px">＋ ส่งใบลาใหม่</button>
+    <div class="card sm mut" style="background:#f0fdfa">📌 ส่งใบลาก่อนครูเช็คชื่อหน้าเสาธง แล้วระบบจะใส่ "ลาป่วย/ลากิจ" ให้เอง ไม่ต้องรอส่งกระดาษ<br>ถ้าครูเช็คชื่อวันนั้นไปแล้ว ให้แจ้งครูประจำชั้นเพื่อแก้ไข</div>
+    ${d.list.length ? d.list.map(l => `<div class="card lvc">
+      <div class="row"><b>${l.type === 'ลากิจ' ? '📋' : '🤒'} ${esc(l.type)}</b><span class="badge ${LV_TONE[l.tone] || 'b-n'}">${esc(l.status)}</span></div>
+      <div class="sm">📅 ${fRange(l.s, l.e)}</div>
+      <div class="sm rs">${esc(l.reason)}</div>
+      <div class="row sm mut"><span>ส่งเมื่อ ${esc(String(l.at).slice(0, 16))}</span>${l.canCancel ? `<button class="btn ghost" data-c="${esc(l.id)}" style="min-height:34px;padding:4px 12px">ยกเลิกใบลา</button>` : ''}</div>
+    </div>`).join('') : `<div class="card">${empty('📭', 'ยังไม่เคยส่งใบลา')}</div>`}`;
+  $('#lvnew').onclick = () => go(() => sLeaveNew(d));
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go(async () => {
+    if (!await ask('ยกเลิกใบลานี้ใช่ไหม?', 'ยกเลิกใบลา', true)) return;
+    await call('apiLeaveCancel', b.dataset.c);
+    clearCache(); toast('ยกเลิกใบลาแล้ว'); await sLeave();
+  }));
+}
+function sLeaveNew(d) {
+  topbar('✉️ ส่งใบลาใหม่', () => sLeave());
+  const t = isoD(d.today) || new Date(), add = n => { const x = new Date(t); x.setDate(x.getDate() + n); return isoOf(x); };
+  const today = isoOf(t), min = add(-d.back), max = add(d.ahead);
+  $('#app').innerHTML = `<div class="card">
+    <div class="sm mut">${esc(S.user.name)} · ชั้น ${esc(S.user.cls)}</div>
+    <label>ประเภทการลา</label>
+    <div class="lvt"><label class="on"><input type="radio" name="lt" value="ลาป่วย" checked>🤒 ลาป่วย</label><label><input type="radio" name="lt" value="ลากิจ">📋 ลากิจ</label></div>
+    <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><label>ตั้งแต่วันที่</label><input type="date" id="ls" value="${today}" min="${min}" max="${max}"></div>
+    <div style="flex:1;min-width:0"><label>ถึงวันที่</label><input type="date" id="le" value="${today}" min="${min}" max="${max}"></div></div>
+    <div class="hint" id="ln"></div>
+    <label for="lr">เหตุผล</label><textarea id="lr" maxlength="300" placeholder="เช่น มีไข้ ปวดหัว / ไปธุระกับผู้ปกครองต่างจังหวัด"></textarea>
+    <label for="lb">ผู้แจ้ง (ไม่บังคับ)</label><input id="lb" maxlength="80" placeholder="เช่น แม่ – นางสมใจ ใจดี">
+    <button class="btn pri big" id="lvgo">ส่งใบลา</button>
+    <div class="hint" style="margin-top:8px">ลาย้อนหลังได้ไม่เกิน ${d.back} วัน · ล่วงหน้าได้ ${d.ahead} วัน · ครั้งละไม่เกิน ${d.maxDays} วัน</div></div>`;
+  document.querySelectorAll('.lvt input').forEach(r => r.onchange = () => document.querySelectorAll('.lvt label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)));
+  const note = () => {
+    const s = $('#ls').value, e = $('#le').value;
+    if (s && (!e || e < s)) $('#le').value = s;
+    const a = isoD(s), b = isoD($('#le').value), n = a && b ? Math.round((b - a) / 864e5) + 1 : 0;
+    $('#ln').textContent = n > 0 ? 'รวม ' + n + ' วัน' : '';
+  };
+  $('#ls').onchange = note; $('#le').onchange = note; note();
+  $('#lvgo').onclick = () => go(async () => {
+    const o = { type: document.querySelector('.lvt input:checked').value, start: $('#ls').value, end: $('#le').value, reason: $('#lr').value.trim(), by: $('#lb').value.trim() };
+    if (!o.start) throw new Error('กรุณาเลือกวันที่ลา');
+    if (o.reason.length < 3) throw new Error('กรุณาพิมพ์เหตุผลการลา');
+    if (!await ask(`ส่งใบลา${o.type === 'ลากิจ' ? 'กิจ' : 'ป่วย'} ${fRange(o.start, o.end || o.start)} ใช่ไหม?`, 'ส่งใบลา')) return;
+    const r = await call('apiLeaveSubmit', o);
+    clearCache();
+    const done = (r.checked || []).filter(c => !/^ลา/.test(c.st));
+    if (done.length) await ask(`ส่งใบลาแล้ว ✅\n\nแต่ครูเช็คชื่อวันที่ ${done.map(c => fDate(c.d)).join(', ')} ไปแล้ว (บันทึกเป็น "${done[0].st}") ระบบจะไม่แก้ให้เอง กรุณาแจ้งครูประจำชั้นให้แก้เป็นลา`, 'รับทราบ');
+    else toast('ส่งใบลาแล้ว ✅ ระบบจะใส่ "ลา" ให้ตอนครูเช็คชื่อ');
+    await sLeave();
+  });
 }
 function gCls(g) { const n = parseFloat(g); if (g === 'ร' || g === 'มผ' || n === 0) return 'g-f'; if (isNaN(n)) return 'g-na'; return n >= 3 ? 'g-hi' : n >= 2 ? 'g-md' : 'g-lo'; }
 async function sGrades(tab) {
