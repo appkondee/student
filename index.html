@@ -190,7 +190,7 @@ details[open] summary::before{content:'▾ '}
 .t5{background:linear-gradient(135deg,#ec4899,#db2777)}
 .t6{background:linear-gradient(135deg,#14b8a6,#0d9488)}
 .lvt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lvt label{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--bd);border-radius:12px;padding:12px;cursor:pointer;font-size:16px}.lvt label.on{border-color:var(--p);background:var(--p2);color:var(--p)}.lvt input{display:none}
-.lvc .row b{font-size:16px}.lvc .rs{margin:6px 0 2px;color:#334155}
+.lvc .row b{font-size:16px}.lvimg{display:block;max-width:140px;max-height:140px;border-radius:10px;margin:6px 0;cursor:zoom-in;object-fit:cover}.lvc .rs{margin:6px 0 2px;color:#334155}
 input[type=date]{width:100%;border:1.5px solid var(--bd);border-radius:12px;padding:11px 12px;background:#fff;min-height:46px}
 .attop{text-align:center}
 .attop .n{font-size:46px;font-weight:700;line-height:1.1}
@@ -266,7 +266,7 @@ function run(fn, args) {
     // หน้าเว็บบน GitHub Pages: เรียก Apps Script ผ่าน doPost (text/plain = ไม่ติด CORS)
     // ตั้งเวลาหมด: เน็ตมือถือหลุด/เซิร์ฟเวอร์คิวยาว จะไม่หมุนค้างไม่รู้จบ (ส่งงาน/อัปโหลดรูปให้เวลานานกว่า)
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const ms = /^api(Submit|Upload)$/.test(fn) ? 90000 : 30000;
+    const ms = /^api(Submit|Upload|LeaveSubmit)$/.test(fn) ? 90000 : 30000;
     const tm = ctl && setTimeout(() => ctl.abort(), ms);
     return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined })
       .catch(e => { throw new Error(e && e.name === 'AbortError' ? 'เซิร์ฟเวอร์ตอบช้าเกินไป กรุณาลองใหม่อีกครั้ง' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); })
@@ -691,11 +691,12 @@ async function sLeave() {
   topbar('✉️ ใบลา', () => sPortal());
   $('#app').innerHTML = `
     <button class="btn pri big" id="lvnew" style="margin:0 0 12px">＋ ส่งใบลาใหม่</button>
-    <div class="card sm mut" style="background:#f0fdfa">📌 ส่งใบลาก่อนครูเช็คชื่อหน้าเสาธง แล้วระบบจะใส่ "ลาป่วย/ลากิจ" ให้เอง ไม่ต้องรอส่งกระดาษ<br>ถ้าครูเช็คชื่อวันนั้นไปแล้ว ให้แจ้งครูประจำชั้นเพื่อแก้ไข</div>
+    <div class="card sm mut" style="background:#f0fdfa">📌 ส่งใบลา (พร้อมรูปถ่าย) ก่อนครูเช็คชื่อหน้าเสาธง แล้วระบบจะใส่ "ลาป่วย/ลากิจ" ให้เอง ไม่ต้องรอส่งกระดาษ<br>ถ้าครูเช็คชื่อวันนั้นไปแล้ว ให้แจ้งครูประจำชั้นเพื่อแก้ไข</div>
     ${d.list.length ? d.list.map(l => `<div class="card lvc">
       <div class="row"><b>${l.type === 'ลากิจ' ? '📋' : '🤒'} ${esc(l.type)}</b><span class="badge ${LV_TONE[l.tone] || 'b-n'}">${esc(l.status)}</span></div>
       <div class="sm">📅 ${fRange(l.s, l.e)}</div>
       <div class="sm rs">${esc(l.reason)}</div>
+      ${l.img ? imgTag(l.img, 'lvimg') : ''}
       <div class="row sm mut"><span>ส่งเมื่อ ${esc(String(l.at).slice(0, 16))}</span>${l.canCancel ? `<button class="btn ghost" data-c="${esc(l.id)}" style="min-height:34px;padding:4px 12px">ยกเลิกใบลา</button>` : ''}</div>
     </div>`).join('') : `<div class="card">${empty('📭', 'ยังไม่เคยส่งใบลา')}</div>`}`;
   $('#lvnew').onclick = () => go(() => sLeaveNew(d));
@@ -717,6 +718,10 @@ function sLeaveNew(d) {
     <div style="flex:1;min-width:0"><label>ถึงวันที่</label><input type="date" id="le" value="${today}" min="${min}" max="${max}"></div></div>
     <div class="hint" id="ln"></div>
     <label for="lr">เหตุผล</label><textarea id="lr" maxlength="300" placeholder="เช่น มีไข้ ปวดหัว / ไปธุระกับผู้ปกครองต่างจังหวัด"></textarea>
+    <label>รูปถ่ายแนบ (บังคับ)</label>
+    <div class="hint" style="margin:0 0 6px">เช่น ใบรับรองแพทย์ ซองยา หรือรูปใบลาที่ผู้ปกครองเขียนและลงชื่อ</div>
+    <div id="lpv"></div>
+    <label class="btn up" id="lpick">📷 ถ่ายรูป / เลือกรูป<input type="file" accept="image/*" id="lfile" hidden></label>
     <label for="lb">ผู้แจ้ง (ไม่บังคับ)</label><input id="lb" maxlength="80" placeholder="เช่น แม่ – นางสมใจ ใจดี">
     <button class="btn pri big" id="lvgo">ส่งใบลา</button>
     <div class="hint" style="margin-top:8px">ลาย้อนหลังได้ไม่เกิน ${d.back} วัน · ล่วงหน้าได้ ${d.ahead} วัน · ครั้งละไม่เกิน ${d.maxDays} วัน</div></div>`;
@@ -728,10 +733,19 @@ function sLeaveNew(d) {
     $('#ln').textContent = n > 0 ? 'รวม ' + n + ' วัน' : '';
   };
   $('#ls').onchange = note; $('#le').onchange = note; note();
+  let img = '';
+  $('#lfile').onchange = e => go(async () => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    img = await compress(f, 1280, 0.8);
+    $('#lpv').innerHTML = `<img src="${img}" style="width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid var(--bd)" alt="รูปแนบ">`;
+    $('#lpick').firstChild.textContent = '🔄 เปลี่ยนรูป';
+  });
   $('#lvgo').onclick = () => go(async () => {
     const o = { type: document.querySelector('.lvt input:checked').value, start: $('#ls').value, end: $('#le').value, reason: $('#lr').value.trim(), by: $('#lb').value.trim() };
     if (!o.start) throw new Error('กรุณาเลือกวันที่ลา');
     if (o.reason.length < 3) throw new Error('กรุณาพิมพ์เหตุผลการลา');
+    if (!img) throw new Error('กรุณาแนบรูปถ่ายก่อนส่งใบลา');
+    o.img = img;
     if (!await ask(`ส่งใบลา${o.type === 'ลากิจ' ? 'กิจ' : 'ป่วย'} ${fRange(o.start, o.end || o.start)} ใช่ไหม?`, 'ส่งใบลา')) return;
     const r = await call('apiLeaveSubmit', o);
     clearCache();
