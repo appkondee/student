@@ -585,7 +585,7 @@ async function sPortal() {
       <button class="tile t2" id="go-gr"><div class="ic">📊</div><div><b>ผลการเรียน</b><span>คะแนน · เกรด · GPA</span></div></button>
       <button class="tile t3${d.hasAtt === false ? ' wide' : ''}" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
       ${d.hasAtt === false ? '' : '<button class="tile t5" id="go-att"><div class="ic">🕒</div><div><b>เวลาเรียน</b><span>มา · ขาด · ลา · สาย</span></div></button>'}
-      ${d.hasLeave ? '<button class="tile t6 wide" id="go-lv"><div class="ic">✉️</div><div><b>ส่งใบลา</b><span>ลาป่วย · ลากิจ (ผู้ปกครองส่งแทนได้)</span></div></button>' : ''}
+      ${d.hasLeave && LEAVE_ON ? '<button class="tile t6 wide" id="go-lv"><div class="ic">✉️</div><div><b>ส่งใบลา</b><span>ลาป่วย · ลากิจ (ผู้ปกครองส่งแทนได้)</span></div></button>' : ''}
     </div>
     ${d.hw.next ? `<div class="card item" id="nexthw"><div class="sm mut">⏰ การบ้านที่ใกล้ส่งที่สุด</div><div class="ttl">${esc(d.hw.next.title)}</div><div class="row sm"><span>📅 ${fdt(d.hw.next.due)}</span><span class="acc">${left(d.hw.next.due)}</span></div></div>` : ''}
     <div class="card"><div class="row"><b>📚 วันนี้เรียนอะไร</b><span class="sm mut">วัน${esc(d.today)}</span></div>
@@ -683,6 +683,7 @@ function attSubj(d) {
     }).join('');
 }
 /* ============ ใบลา: ส่งจากแอป → ระบบเช็คชื่อใส่ "ลา" ให้เองตอนครูเปิดเช็คชื่อ ============ */
+const LEAVE_ON = false; // ปิดปุ่มส่งใบลาไว้ก่อน (15 ธ.ค. 2569 ครูให้ลาผ่าน LINE แทน) — เปิดใหม่ = true
 const LV_TONE = { ok: 'b-g', bad: 'b-r', wait: 'b-y' };
 function fRange(s, e) { return s === e ? fDate(s) : fDate(s) + ' – ' + fDate(e); }
 function isoOf(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
