@@ -27,7 +27,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 'Sarabun',system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;background:var(--p);color:#fff;box-shadow:0 2px 8px #0002}
+#top{position:sticky;top:0;z-index:20;background:var(--p);padding-top:env(safe-area-inset-top)}
+header{position:relative;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;background:var(--p);color:#fff;box-shadow:0 2px 8px #0002}
 header .tt{flex:1;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{background:#ffffff26;border:0;color:#fff;border-radius:10px;min-width:40px;height:40px;font-size:22px;cursor:pointer}
 .ib.sm{font-size:14px;padding:0 12px}
@@ -395,6 +396,7 @@ function topbar(title, back) {
   if (back) $('#hb').onclick = () => go(back);
   if (S.user) $('#ho').onclick = async () => { if (await ask('ออกจากระบบใช่ไหม?', 'ออกจากระบบ')) logout(); };
   const app = $('#app'); app.onclick = app.onchange = app.oninput = null;
+  if (!$('#modal').classList.contains('show')) document.body.style.overflow = ''; // กันหน้าค้างเลื่อนไม่ได้ ถ้าหน้าต่างย่อยปิดไม่ครบ
   window.scrollTo(0, 0);
 }
 function modal(html) { $('#modal').innerHTML = `<div class="mbg"><div class="mbox">${html}</div></div>`; $('#modal').classList.add('show'); document.body.style.overflow = 'hidden'; }
