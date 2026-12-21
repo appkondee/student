@@ -190,6 +190,10 @@ details[open] summary::before{content:'▾ '}
 /* เวลาเรียน */
 .t5{background:linear-gradient(135deg,#ec4899,#db2777)}
 .t6{background:linear-gradient(135deg,#14b8a6,#0d9488)}
+.t7{background:linear-gradient(135deg,#8b5cf6,#7c3aed)}
+.msg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.msg button{border:1px solid var(--bd);background:#fff;border-radius:var(--rad);padding:12px 10px;text-align:left;cursor:pointer;border-left:5px solid var(--k);min-height:74px}.msg button i{font-style:normal;font-size:24px;display:block;line-height:1.2}.msg button b{display:block;font-size:14px;line-height:1.3}.msg button small{color:var(--mu);font-size:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mit{display:block;background:#fff;border:1px solid var(--bd);border-radius:var(--rad);overflow:hidden;color:inherit;text-decoration:none}.mit .th{aspect-ratio:8/5;background:var(--k);display:grid;place-items:center;color:#fff;font-size:34px}.mit .th img{width:100%;height:100%;object-fit:cover;display:block}.mit .bd2{padding:8px 10px}.mit b{font-size:14px;line-height:1.35;display:block}.mit .sm{margin-top:2px}.mit .fit{display:inline-block;background:#dcfce7;color:#166534;border-radius:99px;padding:0 7px;font-size:11px;margin-top:4px}
+.mhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px}.mhd b{font-size:17px}
 .lvt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lvt label{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--bd);border-radius:12px;padding:12px;cursor:pointer;font-size:16px}.lvt label.on{border-color:var(--p);background:var(--p2);color:var(--p)}.lvt input{display:none}
 .lvc .row b{font-size:16px}.lvimg{display:block;max-width:140px;max-height:140px;border-radius:10px;margin:6px 0;cursor:zoom-in;object-fit:cover}.lvc .rs{margin:6px 0 2px;color:#334155}
 input[type=date]{width:100%;border:1.5px solid var(--bd);border-radius:12px;padding:11px 12px;background:#fff;min-height:46px}
@@ -512,7 +516,7 @@ async function relogin() {
   try { const r = await run('apiLogin', [c.role, c.id, c.pin]); S.token = r.token; S.user = r.user; saveSess(); return true; } catch (e) { return false; }
 }
 function logout() { LS.del(CRED); LS.del(SESS); clearCache(); closeModal(); S.adminList = null; viewLogin(); }
-function home() { return S.user.role === 'teacher' ? tHome() : (APP.aid && !S.deep ? sHome() : sPortal()); }
+function home() { return S.user.role === 'teacher' ? tHome() : (APP.aid && !S.deep ? sHome() : location.hash.startsWith('#media') ? sMedia(decodeURIComponent(location.hash.slice(7))) : sPortal()); }
 
 /* ============ นักเรียน ============ */
 async function sHome(tab) {
@@ -587,6 +591,7 @@ async function sPortal() {
       <button class="tile t2" id="go-gr"><div class="ic">📊</div><div><b>ผลการเรียน</b><span>คะแนน · เกรด · GPA</span></div></button>
       <button class="tile t3${d.hasAtt === false ? ' wide' : ''}" id="go-tt"><div class="ic">📅</div><div><b>ตารางเรียน</b><span>ชั้น ${esc(d.user.cls)}</span></div></button>
       ${d.hasAtt === false ? '' : '<button class="tile t5" id="go-att"><div class="ic">🕒</div><div><b>เวลาเรียน</b><span>มา · ขาด · ลา · สาย</span></div></button>'}
+      <button class="tile t7 wide" id="go-md"><div class="ic">🎨</div><div><b>สื่อการเรียน</b><span>เกม · สื่อโต้ตอบ ทุกวิชา</span></div></button>
       ${d.hasLeave && LEAVE_ON ? '<button class="tile t6 wide" id="go-lv"><div class="ic">✉️</div><div><b>ส่งใบลา</b><span>ลาป่วย · ลากิจ (ผู้ปกครองส่งแทนได้)</span></div></button>' : ''}
     </div>
     ${d.hw.next ? `<div class="card item" id="nexthw"><div class="sm mut">⏰ การบ้านที่ใกล้ส่งที่สุด</div><div class="ttl">${esc(d.hw.next.title)}</div><div class="row sm"><span>📅 ${fdt(d.hw.next.due)}</span><span class="acc">${left(d.hw.next.due)}</span></div></div>` : ''}
@@ -598,6 +603,7 @@ async function sPortal() {
   $('#go-tt').onclick = () => go(sTimetable);
   if ($('#go-att')) $('#go-att').onclick = () => go(() => sAtt('day'));
   if ($('#go-lv')) $('#go-lv').onclick = () => go(sLeave);
+  $('#go-md').onclick = () => go(() => sMedia());
 
 }
 async function sTimetable(day) {
@@ -683,6 +689,75 @@ function attSubj(d) {
         ${s.miss.length ? `<details style="margin-top:6px"><summary class="sm">ดูวันที่ไม่ได้มาตามปกติ (${s.miss.length})</summary>${s.miss.map(m => `<div class="miss row"><span>${fDate(m.d)} · คาบ ${esc(m.p)}</span>${aBadge(m.st)}</div>`).join('')}</details>` : ''}
       </div>`;
     }).join('');
+}
+/* ============ สื่อการเรียน (21 ธ.ค. 2569) ============
+ * อ่านคลังสื่อเดียวกับงานครู: Homepage ?api=media (ข้อมูลกลาง แท็บ "สื่อการสอน") อ่านอย่างเดียว ไม่มีข้อมูลนักเรียน
+ * สื่อของโรงเรียน (teacher/media/) เปิดในหน้าเดิม + ?from=student → ปุ่ม "← ย้อนกลับ" ในสื่อกลับมาที่ #media
+ * ลิงก์ภายนอก (YouTube ฯลฯ) เปิดแท็บใหม่ */
+const HOME_API = 'https://script.google.com/macros/s/AKfycbxnQt1efSz0wJBoPSJr-MRXRiv3GoBl22S8Ys1kUM_M2mhf0kVt7D_SbOCO6y27LDgC/exec';
+const MSUBJ = [
+  ['ภาษาไทย', '📖', '#dc2626', /ไทย/], ['คณิตศาสตร์', '➗', '#2563eb', /คณิต|math/i],
+  ['วิทยาศาสตร์และเทคโนโลยี', '🔬', '#059669', /วิทย|เทคโน|คอมพิว|วิทยาการคำนวณ|ฟิสิก|เคมี|ชีว/], ['สังคมศึกษา ศาสนาและวัฒนธรรม', '🌏', '#b45309', /สังคม|ประวัติ|ศาสนา|หน้าที่|ภูมิศาสตร์|เศรษฐ/],
+  ['สุขศึกษาและพลศึกษา', '⚽', '#0891b2', /สุข|พละ|พลศึกษา/], ['ศิลปะ', '🎨', '#c026d3', /ศิลป|ดนตรี|นาฏ/],
+  ['การงานอาชีพ', '🛠️', '#65a30d', /การงาน|อาชีพ|เกษตร|งานบ้าน/], ['ภาษาต่างประเทศ', '🔤', '#7c3aed', /อังกฤษ|english|ต่างประเทศ|จีน/i],
+  ['กิจกรรมพัฒนาผู้เรียน', '🏕️', '#ea580c', /กิจกรรม|ลูกเสือ|แนะแนว|ชุมนุม/], ['อื่น ๆ', '📦', '#64748b', /.*/]];
+const MICON = { 'สื่อโต้ตอบ': '🧩', 'วิดีโอ': '🎬', 'สไลด์': '📊', 'ใบงาน': '📝', 'เกม/แบบทดสอบ': '🎮' };
+const mSubjOf = m => MSUBJ.find(x => x[3].test(m.s || '')) || MSUBJ[MSUBJ.length - 1];
+const OWN_MEDIA = /^https:\/\/appkondee\.github\.io\/teacher\/media\/([\w-]+)\/?/;
+function mThumb(u) {
+  u = String(u || ''); let r;
+  if ((r = u.match(OWN_MEDIA))) return '../teacher/media/' + r[1] + '/thumb.jpg';
+  if ((r = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return 'https://i.ytimg.com/vi/' + r[1] + '/hqdefault.jpg';
+  if ((r = u.match(/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|presentation\/d\/|document\/d\/|spreadsheets\/d\/)([\w-]{20,})/))) return 'https://drive.google.com/thumbnail?id=' + r[1] + '&sz=w480';
+  return '';
+}
+// ชั้นของนักเรียนอยู่ในช่วงชั้นของสื่อไหม (เช่น "ป.4–ม.3", "ม.2", "ทุกชั้น")
+const lvNum = t => { const m = String(t).match(/([ปม])\.?\s*(\d)/); return m ? (m[1] === 'ม' ? 6 : 0) + +m[2] : 0; };
+function gradeFits(g, cls) {
+  const me = lvNum(cls); if (!me || !g) return false;
+  if (/ทุกชั้น/.test(g)) return true;
+  const p = String(g).split(/[–\-—]/).map(lvNum).filter(Boolean);
+  return p.length ? me >= p[0] && me <= p[p.length - 1] : false;
+}
+let mLoading = null;
+function loadMediaList() {
+  if (!mLoading) mLoading = fetch(HOME_API + '?api=media', { cache: 'no-store' }).then(r => r.json()).then(x => {
+    if (!x || !Array.isArray(x.items)) throw new Error('no media');
+    const items = x.items.filter(m => /^https:\/\//i.test(m.u || '')).map(m => ({ id: m.id, t: m.t, s: m.s, g: m.g, u: m.u, k: m.k, d: m.d }));
+    LS.set('hc_media', items); return items;
+  }).finally(() => { mLoading = null; });
+  return mLoading;
+}
+function mediaHref(u) { return OWN_MEDIA.test(u) ? u + (u.includes('?') ? '&' : '?') + 'from=student' : u; }
+async function sMedia(sub) {
+  let items = LS.get('hc_media');
+  const fresh = loadMediaList();
+  if (!items) { $('#app').innerHTML = `<div class="card">${empty('⏳', 'กำลังโหลดสื่อ…')}</div>`; topbar('🎨 สื่อการเรียน', () => sPortal()); try { items = await fresh; } catch (e) { items = null; } }
+  else fresh.then(x => { if ($('#mdv') && JSON.stringify(x) !== JSON.stringify(items)) sMediaDraw(x, S.mSub); }).catch(() => {});
+  sMediaDraw(items, sub || '');
+}
+function sMediaDraw(items, sub) {
+  S.mSub = sub;
+  history.replaceState(null, '', location.pathname + location.search + '#media' + (sub ? '/' + encodeURIComponent(sub) : ''));
+  topbar('🎨 สื่อการเรียน', () => sub ? sMediaDraw(items, '') : (history.replaceState(null, '', location.pathname + location.search), sPortal()));
+  const cls = S.user && S.user.cls;
+  if (!items) { $('#app').innerHTML = `<div class="card" id="mdv">${empty('📡', 'โหลดรายการสื่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')}</div><button class="btn ghost full" id="mrf">↻ ลองใหม่</button>`; $('#mrf').onclick = () => go(() => sMedia(sub)); return; }
+  if (!sub) {
+    const cnt = {}, fit = {}; items.forEach(m => { const k = mSubjOf(m)[0]; cnt[k] = (cnt[k] || 0) + 1; if (gradeFits(m.g, cls)) fit[k] = (fit[k] || 0) + 1; });
+    $('#app').innerHTML = `<div id="mdv"><div class="card sm mut" style="background:#f5f3ff">เลือกวิชา แล้วแตะสื่อเพื่อเปิดเล่น/ทบทวนได้เลย · สื่อที่มีป้าย <span class="badge b-g">เหมาะกับ ${esc(cls || '')}</span> ตรงกับชั้นของเรา</div>
+      <div class="msg">${MSUBJ.filter(x => cnt[x[0]]).map(([n, ic, c]) => `<button data-s="${esc(n)}" style="--k:${c}"><i>${ic}</i><b>${esc(n)}</b><small>${cnt[n]} สื่อ${fit[n] ? ' · เหมาะกับชั้นเรา ' + fit[n] : ''}</small></button>`).join('') || ''}</div>
+      ${items.length ? '' : `<div class="card">${empty('📭', 'ยังไม่มีสื่อการเรียน')}</div>`}</div>`;
+    document.querySelectorAll('.msg button').forEach(b => b.onclick = () => sMediaDraw(items, b.dataset.s));
+    return;
+  }
+  const S0 = MSUBJ.find(x => x[0] === sub) || MSUBJ[MSUBJ.length - 1];
+  const list = items.filter(m => mSubjOf(m)[0] === sub).sort((a, b) => gradeFits(b.g, cls) - gradeFits(a.g, cls));
+  $('#app').innerHTML = `<div id="mdv"><div class="mhd"><b>${S0[1]} ${esc(sub)}</b><span class="sm mut">${list.length} สื่อ</span></div>
+    ${list.length ? `<div class="mgrid">${list.map(m => { const th = mThumb(m.u), own = OWN_MEDIA.test(m.u);
+      return `<a class="mit" style="--k:${S0[2]}" href="${esc(mediaHref(m.u))}"${own ? ' target="_self"' : ' target="_blank" rel="noopener"'}>
+        <div class="th">${th ? `<img src="${esc(th)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : MICON[m.k] || '🔗'}</div>
+        <div class="bd2"><b>${esc(m.t)}</b><div class="sm mut">${esc([m.g, m.k].filter(Boolean).join(' · '))}${own ? '' : ' ↗'}</div>${gradeFits(m.g, cls) ? `<span class="fit">เหมาะกับ ${esc(cls)}</span>` : ''}</div></a>`; }).join('')}</div>` : `<div class="card">${empty('📭', 'วิชานี้ยังไม่มีสื่อ')}</div>`}</div>`;
+  document.querySelectorAll('.mit img').forEach(im => im.addEventListener('error', () => { const p = im.parentNode; im.remove(); p.textContent = '🧩'; }, { once: true }));
 }
 /* ============ ใบลา: ส่งจากแอป → ระบบเช็คชื่อใส่ "ลา" ให้เองตอนครูเปิดเช็คชื่อ ============ */
 const LEAVE_ON = false; // ปิดปุ่มส่งใบลาไว้ก่อน (15 ธ.ค. 2569 ครูให้ลาผ่าน LINE แทน) — เปิดใหม่ = true
