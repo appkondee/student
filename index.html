@@ -493,13 +493,19 @@ async function adminPwDlg(cls) {
     await call('apiAdminResetPw', b.dataset.sid); toast('รีเซ็ตแล้ว ✓'); await adminPwDlg(cls);
   }));
 }
+/** นักเรียน: เข้าระบบ + ข้อมูลหน้าหลักในคำขอเดียว · เซิร์ฟเวอร์รุ่นเก่ายังไม่มีคำสั่งนี้ → ใช้แบบเดิม */
+async function loginRun(role, id, pin) {
+  if (role === 'student') try { return await run('apiLoginPortal', [id]); } catch (e) { if (!/ไม่รู้จักคำสั่ง/.test(errMsg(e))) throw e; }
+  return run('apiLogin', [role, id, pin]);
+}
 async function doLogin(role, id, pin, rem, silent) {
   id = thaiDigits(id).trim(); pin = thaiDigits(pin).trim();
   if (!silent && (role === 'student' ? !id : !pin)) return toast(role === 'student' ? 'กรุณาใส่ PIN' : 'กรุณาใส่ PIN', true);
   load(true);
   try {
-    const r = await run('apiLogin', [role, id, pin]);
+    const r = await loginRun(role, id, pin);
     S.token = r.token; S.user = r.user; LS.set('hw_role', role);
+    if (r.portal) LS.set(ckey('apiPortal', []), { d: r.portal, t: Date.now() }); // หน้าหลักมาพร้อมกันแล้ว ไม่ต้องขออีกรอบ
     if (rem) LS.set(CRED, { role, id, pin }); else LS.del(CRED);
     saveSess();
     load(false);
